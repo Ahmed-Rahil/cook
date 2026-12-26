@@ -274,11 +274,60 @@
     return restoreStrings(code, saved);
   }
 
+  // Measure the header line offset added by `new Function(...)` for this JS engine (Chrome/V8 = 2, Firefox = 0/2, etc.).
+  const FN_LINE_OFFSET = (() => {
+    try {
+      new Function("throw new Error('__probe__')")();
+    } catch (e) {
+      const m = String(e.stack || "").match(/(?:<anonymous>|Function):(\d+):(\d+)/);
+      if (m) return Math.max(0, Number(m[1]) - 1);
+    }
+    return 2;
+  })();
+
+  function extractLineCol(err, src, msg) {
+    const lines = src.split("\n");
+    const stack = String(err && err.stack ? err.stack : "");
+    // Prefer the innermost <anonymous> / Function frame matching our generated body
+    const frameRe = /(?:<anonymous>|Function):(\d+):(\d+)/g;
+    let m;
+    while ((m = frameRe.exec(stack)) !== null) {
+      const rawLine = Number(m[1]);
+      const rawCol = Number(m[2]);
+      const ln = rawLine - FN_LINE_OFFSET;
+      if (ln >= 1 && ln <= lines.length) {
+        return { line: ln, col: Math.max(1, rawCol) };
+      }
+    }
+    // Fallback for assertion errors if engine hides stack lines
+    if (err && err.isAssertion) {
+      for (let i = 0; i < lines.length; i++) {
+        if (/\b(?:bet|assert)\s*\(/.test(lines[i]) && (!msg || lines[i].includes(msg) || !msg.includes("assertion failed"))) {
+          if (msg && lines[i].includes(msg)) {
+            return { line: i + 1, col: Math.max(1, lines[i].indexOf("bet") + 1 || lines[i].indexOf("assert") + 1) };
+          }
+        }
+      }
+      for (let i = 0; i < lines.length; i++) {
+        const b = lines[i].search(/\b(?:bet|assert)\s*\(/);
+        if (b >= 0) return { line: i + 1, col: b + 1 };
+      }
+    }
+    return { line: 1, col: 1 };
+  }
+
   window.runCookPlayground = function (src) {
     const logs = [];
     const __cook_yap = (...args) => { logs.push(args.map(fmtVal).join(" ") + "\n"); };
     const __cook_spill = (...args) => { logs.push(args.map(fmtVal).join(" ")); };
-    const __cook_bet = (cond, msg) => { if (!isTruthy(cond)) throw new Error(msg || "assertion failed — math ain't mathing"); return true; };
+    const __cook_bet = (cond, msg) => {
+      if (!isTruthy(cond)) {
+        const err = new Error(msg || "assertion failed — math ain't mathing");
+        err.isAssertion = true;
+        throw err;
+      }
+      return true;
+    };
     const __cook_range = (a, b, inc) => {
       const out = [];
       const end = inc ? b : b - 1;
@@ -314,6 +363,7 @@
       );
       return { ok: true, output: logs.join("") || "(finished with no output — zero L's)" };
     } catch (err) {
+      const priorOut = logs.length ? logs.join("") + (logs[logs.length - 1].endsWith("\n") ? "" : "\n") : "";
       const msg = String(err.message || err);
       const undefMatch = msg.match(/^(\w+) is not defined$/);
       if (undefMatch) {
@@ -340,9 +390,15 @@
         const hint = best
           ? `did you mean '${best}'? declare it with \`lowkey ${bad} = ...\``
           : `declare it first with \`lowkey ${bad} = ...\``;
-        return { ok: false, output: formatDiag("E201", `undefined variable '${bad}' — chat, we never met this guy`, src, ln, col, hint) };
+        return { ok: false, output: priorOut + formatDiag("E201", `undefined variable '${bad}' — chat, we never met this guy`, src, ln, col, hint) };
       }
-      return { ok: false, output: formatDiag("E300", msg, src, 1, 1, "check your syntax or run in the native `cook` CLI for full bytecode trace") };
+      const loc = extractLineCol(err, src, msg);
+      const hint = err && err.isAssertion
+        ? "check the condition passed to `bet(...)` — it evaluated to falsy"
+        : /constant variable/i.test(msg)
+          ? "declare it with `lowkey` instead of `deadass` if it needs to change"
+          : "check your syntax or run in the native `cook` CLI for full bytecode trace";
+      return { ok: false, output: priorOut + formatDiag("E300", msg, src, loc.line, loc.col, hint) };
     }
   };
 })();
