@@ -116,8 +116,19 @@ impl Diagnostic {
 
         if !self.stack.is_empty() {
             out.push_str(&format!("  {dim}cook trace:{reset}\n"));
-            for frame in &self.stack {
-                out.push_str(&format!("    {dim}at{reset} {}\n", frame));
+            if self.stack.len() > 24 {
+                for frame in &self.stack[..15] {
+                    out.push_str(&format!("    {dim}at{reset} {}\n", frame));
+                }
+                let hidden = self.stack.len() - 20;
+                out.push_str(&format!("    {dim}... ({hidden} more frame(s) hidden) ...{reset}\n"));
+                for frame in &self.stack[self.stack.len() - 5..] {
+                    out.push_str(&format!("    {dim}at{reset} {}\n", frame));
+                }
+            } else {
+                for frame in &self.stack {
+                    out.push_str(&format!("    {dim}at{reset} {}\n", frame));
+                }
             }
         }
 

@@ -29,9 +29,9 @@ detect_target() {
 
 mkdir -p "$INSTALL_DIR"
 
-# If running inside a local checkout of cook, build and install directly from source.
+# If executed directly from a local checkout of cook, build and install from source.
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${0:-.}")" 2>/dev/null && pwd || pwd)"
-if [ -f "$SCRIPT_DIR/Cargo.toml" ] && grep -q 'name = "cook"' "$SCRIPT_DIR/Cargo.toml" 2>/dev/null; then
+if [ "${0:-sh}" != "sh" ] && [ "${0:-}" != "-sh" ] && [ "${0:-}" != "bash" ] && [ -f "$SCRIPT_DIR/Cargo.toml" ] && grep -q 'name = "cook"' "$SCRIPT_DIR/Cargo.toml" 2>/dev/null; then
   command -v cargo >/dev/null 2>&1 || err "cargo not found — install Rust via https://rustup.rs"
   info "building cook v${COOK_VERSION} from local source..."
   (cd "$SCRIPT_DIR" && cargo build --release --locked 2>/dev/null || cargo build --release)
