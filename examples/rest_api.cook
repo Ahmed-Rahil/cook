@@ -1,0 +1,26 @@
+// rest_api.cook — real zero-dependency HTTP/1.1 JSON API in 22 lines
+yoink "http"
+yoink "time"
+
+deadass PORT = 8080
+lowkey hits = 0
+
+yap("cooking REST API on http://127.0.0.1:${PORT} — ctrl+c to dip")
+
+http.serve(PORT, cook(req, res) {
+    hits += 1
+    clock req.path {
+        era "/" => res.json({
+            msg: "let him cook",
+            hits: hits,
+            time: time.iso(),
+            status: "valid",
+        }),
+        era "/roast" => {
+            deadass name = req.query.name ?? "bro"
+            res.json({ roast: "${name} wrote bugs on a Friday and called it 'vibe coding'" })
+        },
+        era "/health" => res.json({ ok: nocap, uptime: "still eating" }),
+        whatever => res.status(404).json({ error: "ghosted — route ${req.path} ain't real" }),
+    }
+})

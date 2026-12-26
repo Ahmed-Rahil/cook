@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modules &amp; Concurrency — cook</title>
+  <meta name="description" content="Share code with yoink and drop, spawn pure OS-thread tasks with spawn/holup, and pass data safely across threads with channel().">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d94e1f'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' font-weight='700' text-anchor='middle' fill='%23fff'%3E%26gt;_%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    try {
+      var t = localStorage.getItem("cook-theme");
+      if (t !== "light" && t !== "dark") {
+        t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+  <header class="navbar">
+    <div class="navbar-inner">
+      <button type="button" class="menu-btn" data-menu-toggle aria-label="Toggle documentation menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <a href="../index.html" class="brand">
+        <span class="brand-mark">&gt;_</span>
+        <span>cook</span>
+        <span class="brand-ver">v1.0.0</span>
+      </a>
+      <button type="button" class="search-trigger" data-search-open aria-label="Search documentation">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="search-label">Search docs...</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <div class="nav-spacer"></div>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="../docs/index.html" aria-current="page" class="active">Docs</a>
+        <a href="../docs/stdlib.html" class="hide-sm">Stdlib</a>
+        <a href="../playground/index.html">Playground</a>
+        <a href="../download/index.html">Download</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="https://github.com/Ahmed-Rahil/cook" class="icon-btn" aria-label="View cook on GitHub" target="_blank" rel="noopener noreferrer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        </a>
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch theme"></button>
+      </div>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <div class="sidebar-backdrop"></div>
+<aside class="sidebar" aria-label="Documentation sidebar">
+<div class="sidebar-group"><p class="sidebar-group-title">Start Here</p><ul class="sidebar-list">
+<li><a href="../docs/index.html">Overview</a></li>
+<li><a href="../docs/getting-started.html">Getting Started</a></li>
+<li><a href="../docs/tour.html">Language Tour</a></li>
+</ul></div>
+<div class="sidebar-group"><p class="sidebar-group-title">Language Guide</p><ul class="sidebar-list">
+<li><a href="../docs/basics.html">Variables &amp; Types</a></li>
+<li><a href="../docs/control-flow.html">Control Flow &amp; clock</a></li>
+<li><a href="../docs/functions.html">Functions &amp; Pipelines</a></li>
+<li><a href="../docs/blueprints.html">Blueprints (OOP)</a></li>
+<li><a href="../docs/errors.html">Errors &amp; Diagnostics</a></li>
+<li><a href="../docs/modules.html" aria-current="page">Modules &amp; Concurrency</a></li>
+</ul></div>
+<div class="sidebar-group"><p class="sidebar-group-title">Reference</p><ul class="sidebar-list">
+<li><a href="../docs/stdlib.html">Standard Library</a></li>
+<li><a href="../docs/cli.html">CLI &amp; Packages</a></li>
+<li><a href="../docs/vm.html">Bytecode VM</a></li>
+<li><a href="../docs/editor.html">VS Code &amp; Tooling</a></li>
+<li><a href="../docs/faq.html">FAQ</a></li>
+</ul></div>
+</aside>
+    <main id="main-content" class="doc-main">
+      <article class="doc-article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">cook</a>
+          <span class="sep">/</span>
+          <a href="../docs/index.html">Docs</a>
+          <span class="sep">/</span>
+          <span>Language Guide</span>
+          <span class="sep">/</span>
+          <span>Modules &amp; Concurrency</span>
+        </nav>
+        <h1>Modules &amp; Concurrency</h1>
+        <p class="doc-lead">Share code with yoink and drop, spawn pure OS-thread tasks with spawn/holup, and pass data safely across threads with channel().</p>
+        
+<h2 id="modules">Modules: yoink &amp; drop <a class="anchor" href="#modules">#</a></h2>
+<p>Modules resolve in order: built-in stdlib name, relative path (auto-appending <code>.cook</code> if needed), then <code>cook_modules/&lt;name&gt;/</code>. Modules are cached after first load with circular-import detection.</p>
+<div class="code-block">
+  <div class="code-header">
+    <span class="lang-tag">math_utils.cook</span>
+    <button type="button" class="copy-btn">Copy</button>
+  </div>
+  <pre><code data-lang="cook">// math_utils.cook
+drop cook square(x) {
+    yeet x * x
+}
+drop deadass GOLDEN = 1.618</code></pre>
+</div>
+
+<div class="code-block">
+  <div class="code-header">
+    <span class="lang-tag">main.cook</span>
+    <button type="button" class="copy-btn">Copy</button>
+  </div>
+  <pre><code data-lang="cook">// main.cook
+yoink &quot;json&quot;
+yoink &quot;http&quot; as web
+yoink { sha256, uuid } from &quot;crypto&quot;
+yoink { square } from &quot;./math_utils.cook&quot;
+
+yap(square(7), sha256(&quot;cook&quot;).slice(0, 12))</code></pre>
+</div>
+
+<h2 id="concurrency">Tasks: chill, holup &amp; spawn <a class="anchor" href="#concurrency">#</a></h2>
+<p><code>spawn(fn, ...args)</code> serializes zero-upvalue bytecode functions onto a real OS thread running its own fresh VM, returning a <code>Task</code> handle resolved by <code>holup</code> (or <code>task.await()</code>). <code>chill cook</code> wraps async functions to return <code>Task</code> handles seamlessly even when capturing local closures.</p>
+<div class="code-block">
+  <div class="code-header">
+    <span class="lang-tag">cook</span>
+    <button type="button" class="copy-btn">Copy</button>
+  </div>
+  <pre><code data-lang="cook">cook heavy_sum(n) {
+    lowkey total = 0
+    spin i in 1..=n { total += i }
+    yeet total
+}
+
+chill cook quick_hi(who) {
+    yeet &quot;holup succeeded for ${who}&quot;
+}
+
+deadass t1 = spawn(heavy_sum, 100000)
+deadass t2 = spawn(heavy_sum, 200000)
+deadass g = quick_hi(&quot;chat&quot;)
+
+yap(holup t1, holup t2, holup g)</code></pre>
+</div>
+
+<h2 id="channels">Thread-Safe Channels <a class="anchor" href="#channels">#</a></h2>
+<p><code>channel()</code> creates a Rust MPSC channel supporting sendable values (primitives, strings, lists, maps, ranges, errors):</p>
+<div class="code-block">
+  <div class="code-header">
+    <span class="lang-tag">cook</span>
+    <button type="button" class="copy-btn">Copy</button>
+  </div>
+  <pre><code data-lang="cook">deadass ch = channel()
+ch.send({ event: &quot;shipped&quot;, aura: 999 })
+ch.send({ event: &quot;went_viral&quot;, aura: 9999 })
+ch.close()
+
+yap(ch.recv())
+yap(ch.recv())
+yap(ch.try_recv())   // ghost once empty</code></pre>
+</div>
+
+        <nav class="doc-pager" aria-label="Page pagination"><a href="../docs/errors.html" class="pager-link prev"><span class="pager-label">&larr; Previous</span><span class="pager-title">Errors &amp; Diagnostics</span></a><a href="../docs/stdlib.html" class="pager-link next"><span class="pager-label">Next &rarr;</span><span class="pager-title">Standard Library</span></a></nav>
+      </article>
+    </main>
+    <aside class="toc" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <nav id="toc-nav" class="toc-nav"></nav>
+    </aside>
+  </div>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div><strong>cook v1.0.0</strong> — MIT License. Standalone pure-Rust bytecode VM, zero external crates.</div>
+      <div class="footer-links">
+        <a href="../docs/index.html">Docs</a>
+        <a href="../docs/stdlib.html">Stdlib</a>
+        <a href="../docs/cli.html">CLI</a>
+        <a href="../playground/index.html">Playground</a>
+        <a href="../download/index.html">Download</a>
+      </div>
+    </div>
+  </footer>
+  <dialog id="search-dialog" class="search-dialog" closedby="any" aria-label="Search cook documentation">
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search-input" type="text" inputmode="search" enterkeyhint="search" placeholder="Search guides, keywords, stdlib, error codes..." autocomplete="off" autofocus>
+      <form method="dialog" style="margin:0;"><button type="submit" class="btn btn-secondary btn-sm">Esc</button></form>
+    </div>
+    <ul id="search-results" class="search-results" aria-live="polite"></ul>
+  </dialog>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

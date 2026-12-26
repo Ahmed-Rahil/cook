@@ -1,0 +1,27 @@
+[package]
+name = "cook"
+version = "1.0.0"
+edition = "2021"
+authors = ["cook-lang contributors"]
+description = "The standalone Gen-Z programming language with a real bytecode VM, built-in HTTP server, package manager, formatter, and zero dependencies."
+license = "MIT"
+readme = "README.md"
+keywords = ["language", "compiler", "vm", "genz", "scripting"]
+categories = ["compilers", "command-line-utilities"]
+
+[lib]
+name = "cook"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cook"
+path = "src/main.rs"
+
+[dependencies]
+# Zero external dependencies — pure Rust stdlib for instant builds and standalone binaries.
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = false

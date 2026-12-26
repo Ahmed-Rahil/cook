@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Playground — cook</title>
+  <meta name="description" content="Try the cook programming language directly in your browser with presets, live execution, roasted E201 diagnostics, and shareable snippet links.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d94e1f'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' font-weight='700' text-anchor='middle' fill='%23fff'%3E%26gt;_%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    try {
+      var t = localStorage.getItem("cook-theme");
+      if (t !== "light" && t !== "dark") {
+        t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+  <header class="navbar">
+    <div class="navbar-inner">
+      
+      <a href="../index.html" class="brand">
+        <span class="brand-mark">&gt;_</span>
+        <span>cook</span>
+        <span class="brand-ver">v1.0.0</span>
+      </a>
+      <button type="button" class="search-trigger" data-search-open aria-label="Search documentation">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="search-label">Search docs...</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <div class="nav-spacer"></div>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="../docs/index.html">Docs</a>
+        <a href="../docs/stdlib.html" class="hide-sm">Stdlib</a>
+        <a href="../playground/index.html" aria-current="page" class="active">Playground</a>
+        <a href="../download/index.html">Download</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="https://github.com/Ahmed-Rahil/cook" class="icon-btn" aria-label="View cook on GitHub" target="_blank" rel="noopener noreferrer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        </a>
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch theme"></button>
+      </div>
+    </div>
+  </header>
+  <main id="main-content" class="pg-shell">
+    <div class="pg-toolbar">
+      <div class="pg-presets" role="group" aria-label="Playground presets">
+        <button type="button" class="pg-preset active" data-preset="hello">Hello</button>
+        <button type="button" class="pg-preset" data-preset="fizzbuzz">FizzBuzz (clock)</button>
+        <button type="button" class="pg-preset" data-preset="pipeline">Pipelines</button>
+        <button type="button" class="pg-preset" data-preset="blueprint">Blueprint Roast</button>
+        <button type="button" class="pg-preset" data-preset="bug">Bug Roast (E201)</button>
+      </div>
+      <div style="display:flex;gap:0.45rem;align-items:center;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-share">Share Link</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-run">Run &#9654;</button>
+      </div>
+    </div>
+
+    <div class="pg-panes">
+      <div class="pg-editor-wrap">
+        <div class="pg-pane-head">
+          <span>playground.cook</span>
+          <span>Ctrl / Cmd + Enter to run</span>
+        </div>
+        <textarea id="pg-editor" class="pg-editor" spellcheck="false" aria-label="cook code editor"></textarea>
+      </div>
+      <div class="pg-output-wrap">
+        <div class="pg-pane-head">
+          <span>Output</span>
+          <span id="pg-status">Ready</span>
+        </div>
+        <pre id="pg-output" class="pg-output" aria-live="polite"></pre>
+      </div>
+    </div>
+
+    <div class="pg-footer-note">
+      Browser sandbox runs core <code>cook</code> syntax locally. For all 12 native stdlib modules (<code>http.serve</code>, <code>fs</code>, <code>crypto</code>, <code>regex</code>), OS threads, and <code>cook build</code> standalone executables, <a href="../download/index.html">download the native CLI</a>.
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div><strong>cook v1.0.0</strong> — MIT License. Standalone pure-Rust bytecode VM, zero external crates.</div>
+      <div class="footer-links">
+        <a href="../docs/index.html">Docs</a>
+        <a href="../docs/stdlib.html">Stdlib</a>
+        <a href="../docs/cli.html">CLI</a>
+        <a href="../playground/index.html">Playground</a>
+        <a href="../download/index.html">Download</a>
+      </div>
+    </div>
+  </footer>
+  <dialog id="search-dialog" class="search-dialog" closedby="any" aria-label="Search cook documentation">
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search-input" type="text" inputmode="search" enterkeyhint="search" placeholder="Search guides, keywords, stdlib, error codes..." autocomplete="off" autofocus>
+      <form method="dialog" style="margin:0;"><button type="submit" class="btn btn-secondary btn-sm">Esc</button></form>
+    </div>
+    <ul id="search-results" class="search-results" aria-live="polite"></ul>
+  </dialog>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/site.js"></script>
+  <script src="../playground.js"></script>
+  <script>
+    const PRESETS = {
+      hello: `deadass who = "chat"
+lowkey aura = 100
+
+cook hype(name, pts) {
+    yeet "yo \${name}, your aura is literally +\${pts} no cap"
+}
+
+yap(hype(who, aura))
+yap("2 + 2 =", 2 + 2)
+bet(aura == 100, "math ain't mathing")`,
+      fizzbuzz: `// Pattern matching FizzBuzz using clock
+spin n in 1..=16 {
+    lowkey out = clock [n % 3 == 0, n % 5 == 0] {
+        era [nocap, nocap] => "FizzBuzz (ate!)",
+        era [nocap, cap] => "Fizz",
+        era [cap, nocap] => "Buzz",
+        whatever => str(n)
+    }
+    yap(out)
+}`,
+      pipeline: `deadass nums = [1, 2, 3, 4, 5, 6]
+deadass score = nums
+    |> filter(x => x % 2 == 0)
+    |> map(x => x * 10)
+    |> reduce((acc, x) => acc + x, 0)
+
+yap("even*10 sum =", score)
+bet(score == 120, "pipeline broke")`,
+      blueprint: `blueprint Chef(name, aura) {
+    cook roast() {
+        fr me.aura >= 100 {
+            yeet "\${me.name} ate and left no crumbs"
+        } nah {
+            crashout "\${me.name} is completely cooked"
+        }
+    }
+}
+
+deadass roster = [Chef("Kai", 900), Chef("Greg", -120)]
+spin c in roster {
+    risk {
+        yap(c.roast())
+    } flop (err) {
+        yap("CAUGHT:", err)
+    } periodt {
+        yap("  vibe checked.")
+    }
+}`,
+      bug: `// Intentional typo to showcase E201 Levenshtein roast!
+lowkey score = 42
+yap(scroe)`
+    };
+
+    const editor = document.getElementById("pg-editor");
+    const output = document.getElementById("pg-output");
+    const statusEl = document.getElementById("pg-status");
+    const presetBtns = document.querySelectorAll(".pg-preset");
+
+    function runNow() {
+      const t0 = performance.now();
+      const res = window.runCookPlayground(editor.value);
+      const ms = (performance.now() - t0).toFixed(2);
+      output.textContent = res.output;
+      output.classList.toggle("is-error", !res.ok);
+      statusEl.textContent = res.ok ? `OK (${ms}ms)` : `Error (${ms}ms)`;
+    }
+
+    presetBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        presetBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        editor.value = PRESETS[btn.dataset.preset] || "";
+        runNow();
+      });
+    });
+
+    document.getElementById("btn-run").addEventListener("click", runNow);
+    editor.addEventListener("keydown", e => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        runNow();
+      }
+    });
+
+    document.getElementById("btn-share").addEventListener("click", async () => {
+      const encoded = btoa(unescape(encodeURIComponent(editor.value)));
+      const url = `${location.origin}${location.pathname}#code=${encoded}`;
+      history.replaceState(null, "", `#code=${encoded}`);
+      try { await navigator.clipboard.writeText(url); } catch {}
+      window.cookToast("Shareable snippet link copied!");
+    });
+
+    if (location.hash.startsWith("#code=")) {
+      try { editor.value = decodeURIComponent(escape(atob(location.hash.slice(6)))); }
+      catch { editor.value = PRESETS.hello; }
+    } else {
+      editor.value = PRESETS.hello;
+    }
+    runNow();
+  </script>
+</body>
+</html>

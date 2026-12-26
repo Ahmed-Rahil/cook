@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" data-root="./">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Standalone Gen-Z Programming Language — cook</title>
+  <meta name="description" content="cook is a standalone Gen-Z programming language written in pure Rust with a real bytecode VM, built-in HTTP server, package manager, formatter, and zero dependencies.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d94e1f'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' font-weight='700' text-anchor='middle' fill='%23fff'%3E%26gt;_%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    try {
+      var t = localStorage.getItem("cook-theme");
+      if (t !== "light" && t !== "dark") {
+        t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="./assets/site.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+  <header class="navbar">
+    <div class="navbar-inner">
+      
+      <a href="./index.html" class="brand">
+        <span class="brand-mark">&gt;_</span>
+        <span>cook</span>
+        <span class="brand-ver">v1.0.0</span>
+      </a>
+      <button type="button" class="search-trigger" data-search-open aria-label="Search documentation">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="search-label">Search docs...</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <div class="nav-spacer"></div>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/stdlib.html" class="hide-sm">Stdlib</a>
+        <a href="./playground/index.html">Playground</a>
+        <a href="./download/index.html">Download</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="https://github.com/Ahmed-Rahil/cook" class="icon-btn" aria-label="View cook on GitHub" target="_blank" rel="noopener noreferrer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        </a>
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch theme"></button>
+      </div>
+    </div>
+  </header>
+  <main id="main-content">
+    <section class="hero">
+      <div class="page-container">
+        <div class="hero-grid">
+          <div>
+            <h1>A meme language with a real bytecode VM.</h1>
+            <p class="hero-lead">
+              <code>cook</code> is a standalone Gen-Z programming language engineered in pure Rust with zero external crates — native HTTP server, closures, pattern matching, package manager, formatter, and standalone compiled executables.
+            </p>
+            <div class="hero-actions">
+              <a href="docs/getting-started.html" class="btn btn-primary">Get Started</a>
+              <a href="playground/index.html" class="btn btn-secondary">Try Playground</a>
+              <a href="download/index.html" class="btn btn-secondary">Download v1.0.0</a>
+            </div>
+            <div class="install-line">
+              <code><span class="prompt-sigil">$</span>curl -fsSL https://ahmed-rahil.github.io/cook/install.sh | sh</code>
+              <button type="button" class="btn btn-secondary btn-sm" data-copy="curl -fsSL https://ahmed-rahil.github.io/cook/install.sh | sh">Copy</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="code-block">
+  <div class="code-header">
+    <span class="lang-tag">server.cook</span>
+    <button type="button" class="copy-btn">Copy</button>
+  </div>
+  <pre><code data-lang="cook">yoink &quot;http&quot;
+
+blueprint Chef(name, aura) {
+    cook roast() {
+        fr me.aura &gt;= 100 {
+            yeet &quot;${me.name} ate and left no crumbs&quot;
+        } nah {
+            crashout &quot;${me.name} is completely cooked&quot;
+        }
+    }
+}
+
+http.serve(8080, cook(req, res) {
+    risk {
+        deadass chef = Chef(req.query.name ?? &quot;chat&quot;, 150)
+        res.json({ msg: chef.roast(), valid: nocap })
+    } flop (err) {
+        res.status(500).json({ error: err })
+    }
+})</code></pre>
+</div>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div><div class="stat-num">0 crates</div><div class="stat-desc">Pure Rust 2021 stdlib, instant offline builds</div></div>
+          <div><div class="stat-num">4.5 MB</div><div class="stat-desc">Single native binary with full toolchain</div></div>
+          <div><div class="stat-num">12 modules</div><div class="stat-desc">http, fs, json, crypto, regex, testing &amp; more</div></div>
+          <div><div class="stat-num">COOKBIN!</div><div class="stat-desc">Bundles apps into standalone executables</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-section">
+      <div class="page-container">
+        <h2>Explore the documentation</h2>
+        <p class="section-lead">Clear, searchable, multi-page docs modeled after Rust, Go, and VitePress — from your first <code>yap()</code> to VM bytecode internals.</p>
+        <div class="card-grid cols-3">
+          <a class="doc-card" href="docs/getting-started.html">
+            <strong>Getting Started</strong>
+            <span>Install cook on macOS, Linux, or Windows, run scripts, and scaffold projects with tests.</span>
+          </a>
+          <a class="doc-card" href="docs/tour.html">
+            <strong>Language Tour</strong>
+            <span>Interactive JS / Python / cook Rosetta Stone and the complete keyword dictionary.</span>
+          </a>
+          <a class="doc-card" href="docs/control-flow.html">
+            <strong>Control Flow &amp; clock</strong>
+            <span>Pattern matching with ranges, lists, OR arms, and guards plus spin/grind loops.</span>
+          </a>
+          <a class="doc-card" href="docs/errors.html">
+            <strong>Errors &amp; Diagnostics</strong>
+            <span>70/30 roasted error messages with exact carets, Levenshtein hints, and stack traces.</span>
+          </a>
+          <a class="doc-card" href="docs/stdlib.html">
+            <strong>Standard Library</strong>
+            <span>Complete reference for core globals, built-in methods, and all 12 stdlib modules.</span>
+          </a>
+          <a class="doc-card" href="docs/vm.html">
+            <strong>Bytecode VM Internals</strong>
+            <span>5-stage compiler pipeline, .cooked binary format, disassembly, and benchmarks.</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-section" style="border-bottom:none;">
+      <div class="page-container">
+        <h2>Errors that roast you — and actually fix the bug</h2>
+        <p class="section-lead">Every compile and runtime diagnostic pairs memorable tone with exact source spans, caret underlines, error codes, and concrete fix suggestions.</p>
+        <div class="code-block">
+  <div class="code-header">
+    <span class="lang-tag">cook -e &#x27;lowkey score = 42; yap(scroe)&#x27;</span>
+    <button type="button" class="copy-btn">Copy</button>
+  </div>
+  <pre><code data-lang="text">cooked[E301]: undefined variable `scroe`
+  --&gt; &lt;eval&gt;:2:1
+     |
+   2 | yap(scroe)
+     | ^
+  try: did you mean `score`?
+  cook trace:
+    at &lt;eval&gt; (&lt;eval&gt;:2)</code></pre>
+</div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div><strong>cook v1.0.0</strong> — MIT License. Standalone pure-Rust bytecode VM, zero external crates.</div>
+      <div class="footer-links">
+        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/stdlib.html">Stdlib</a>
+        <a href="./docs/cli.html">CLI</a>
+        <a href="./playground/index.html">Playground</a>
+        <a href="./download/index.html">Download</a>
+      </div>
+    </div>
+  </footer>
+  <dialog id="search-dialog" class="search-dialog" closedby="any" aria-label="Search cook documentation">
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search-input" type="text" inputmode="search" enterkeyhint="search" placeholder="Search guides, keywords, stdlib, error codes..." autocomplete="off" autofocus>
+      <form method="dialog" style="margin:0;"><button type="submit" class="btn btn-secondary btn-sm">Esc</button></form>
+    </div>
+    <ul id="search-results" class="search-results" aria-live="polite"></ul>
+  </dialog>
+  <script src="./assets/search-index.js"></script>
+  <script src="./assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+// rosetta.cook — every modern feature side-by-side in one screenshot
+
+yoink { sha256, uuid } from "crypto"
+yoink "json"
+yoink "regex"
+
+// 1. Constants, gradual types, string interpolation
+deadass version: str = "1.0.0"
+lowkey aura: int = 420
+yap("cook v${version} | aura = ${aura}")
+
+// 2. Destructuring + spread
+lowkey [first, second] = ["no cap", "fr fr"]
+lowkey squad = [1, 2, 3]
+lowkey bigger = [...squad, 4, 5]
+deadass profile = { handle: "@chef", verified: nocap, stats: { stars: 9999 } }
+deadass { handle, verified } = profile
+yap("handle=${handle}, verified=${verified}, stars=${profile?.stats?.stars ?? 0}")
+
+// 3. Pipelines + arrow lambdas
+deadass score = bigger
+    |> filter(x => x % 2 == 1)
+    |> map(x => x * x)
+    |> reduce((a, b) => a + b, 0)
+yap("pipeline score:", score)
+
+// 4. Pattern matching with guards
+clock score {
+    era 35 => yap("perfect 35 — chef's kiss"),
+    era s fr s > 20 => yap("solid ${s}"),
+    whatever => yap("mid"),
+}
+
+// 5. Stdlib power: JSON, Regex, Crypto
+deadass payload = json.stringify({ id: uuid(), hash: sha256("cook").slice(0, 12), msg: "${first} ${second}" })
+yap("payload:", payload)
+yap("mentions:", regex.find_all("@[a-zA-Z0-9_]+", "shoutout @kai and @chef"))
+bet(score == 35, "expected score 35")

@@ -1,0 +1,17 @@
+{
+  "name": "cook-lang",
+  "version": "1.0.0",
+  "description": "Install and run the standalone cook (.cook) Gen-Z programming language",
+  "bin": {
+    "cook": "./bin/cook.js"
+  },
+  "keywords": ["cook", "programming-language", "compiler", "vm", "genz", "cli"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ahmed-Rahil/cook.git"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

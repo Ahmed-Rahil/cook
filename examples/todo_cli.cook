@@ -1,0 +1,30 @@
+// todo_cli.cook — persistent JSON task manager using fs + json + time
+yoink "fs"
+yoink "json"
+yoink "time"
+
+deadass DB_PATH = "/tmp/cook_todos_demo.json"
+
+cook load_todos() {
+    fr fs.exists(DB_PATH) {
+        yeet json.parse(fs.read(DB_PATH))
+    }
+    yeet []
+}
+
+cook save_todos(todos) {
+    fs.write(DB_PATH, json.pretty(todos))
+}
+
+lowkey todos = load_todos()
+todos.push({ id: len(todos) + 1, task: "make cook go viral", done: cap, at: time.iso() })
+todos.push({ id: len(todos) + 1, task: "drop docs & download page", done: nocap, at: time.iso() })
+save_todos(todos)
+
+yap("=== TODO LIST (${len(todos)} items) ===")
+spin t in todos {
+    lowkey icon = t.done ? "[x]" : "[ ]"
+    yap("  ${icon} #${t.id}: ${t.task}")
+}
+
+fs.rm(DB_PATH)

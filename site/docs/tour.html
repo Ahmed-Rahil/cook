@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Language Tour — cook</title>
+  <meta name="description" content="Coming from JavaScript or Python? Translate every concept in 60 seconds with the full Rosetta Stone and keyword dictionary.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d94e1f'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' font-weight='700' text-anchor='middle' fill='%23fff'%3E%26gt;_%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    try {
+      var t = localStorage.getItem("cook-theme");
+      if (t !== "light" && t !== "dark") {
+        t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+  <header class="navbar">
+    <div class="navbar-inner">
+      <button type="button" class="menu-btn" data-menu-toggle aria-label="Toggle documentation menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <a href="../index.html" class="brand">
+        <span class="brand-mark">&gt;_</span>
+        <span>cook</span>
+        <span class="brand-ver">v1.0.0</span>
+      </a>
+      <button type="button" class="search-trigger" data-search-open aria-label="Search documentation">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="search-label">Search docs...</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <div class="nav-spacer"></div>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="../docs/index.html" aria-current="page" class="active">Docs</a>
+        <a href="../docs/stdlib.html" class="hide-sm">Stdlib</a>
+        <a href="../playground/index.html">Playground</a>
+        <a href="../download/index.html">Download</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="https://github.com/Ahmed-Rahil/cook" class="icon-btn" aria-label="View cook on GitHub" target="_blank" rel="noopener noreferrer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        </a>
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch theme"></button>
+      </div>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <div class="sidebar-backdrop"></div>
+<aside class="sidebar" aria-label="Documentation sidebar">
+<div class="sidebar-group"><p class="sidebar-group-title">Start Here</p><ul class="sidebar-list">
+<li><a href="../docs/index.html">Overview</a></li>
+<li><a href="../docs/getting-started.html">Getting Started</a></li>
+<li><a href="../docs/tour.html" aria-current="page">Language Tour</a></li>
+</ul></div>
+<div class="sidebar-group"><p class="sidebar-group-title">Language Guide</p><ul class="sidebar-list">
+<li><a href="../docs/basics.html">Variables &amp; Types</a></li>
+<li><a href="../docs/control-flow.html">Control Flow &amp; clock</a></li>
+<li><a href="../docs/functions.html">Functions &amp; Pipelines</a></li>
+<li><a href="../docs/blueprints.html">Blueprints (OOP)</a></li>
+<li><a href="../docs/errors.html">Errors &amp; Diagnostics</a></li>
+<li><a href="../docs/modules.html">Modules &amp; Concurrency</a></li>
+</ul></div>
+<div class="sidebar-group"><p class="sidebar-group-title">Reference</p><ul class="sidebar-list">
+<li><a href="../docs/stdlib.html">Standard Library</a></li>
+<li><a href="../docs/cli.html">CLI &amp; Packages</a></li>
+<li><a href="../docs/vm.html">Bytecode VM</a></li>
+<li><a href="../docs/editor.html">VS Code &amp; Tooling</a></li>
+<li><a href="../docs/faq.html">FAQ</a></li>
+</ul></div>
+</aside>
+    <main id="main-content" class="doc-main">
+      <article class="doc-article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">cook</a>
+          <span class="sep">/</span>
+          <a href="../docs/index.html">Docs</a>
+          <span class="sep">/</span>
+          <span>Start Here</span>
+          <span class="sep">/</span>
+          <span>Language Tour</span>
+        </nav>
+        <h1>Language Tour</h1>
+        <p class="doc-lead">Coming from JavaScript or Python? Translate every concept in 60 seconds with the full Rosetta Stone and keyword dictionary.</p>
+        
+<h2 id="rosetta-stone">Rosetta Stone: Side by Side <a class="anchor" href="#rosetta-stone">#</a></h2>
+<p>Every keyword in <code>cook</code> is a single unambiguous word so parsing stays predictable and code screenshots read immediately.</p>
+<div class="tabs">
+  <div class="tablist" role="tablist" aria-label="Language comparison">
+    <button type="button" role="tab" id="tour-cook" data-panel="tour-cook-p" aria-selected="true">cook</button>
+    <button type="button" role="tab" id="tour-js" data-panel="tour-js-p" aria-selected="false">JavaScript</button>
+    <button type="button" role="tab" id="tour-py" data-panel="tour-py-p" aria-selected="false">Python</button>
+  </div>
+  <div role="tabpanel" id="tour-cook-p" aria-labelledby="tour-cook" tabindex="0">
+    <div class="tab-inner">
+      <div class="code-block">
+  <div class="code-header">
+    <span class="lang-tag">tour.cook</span>
+    <button type="button" class="copy-btn">Copy</button>
+  </div>
+  <pre><code data-lang="cook">deadass users = [
+    { name: &quot;Kai&quot;, aura: 900 },
+    { name: &quot;Greg&quot;, aura: -50 },
+]
+
+cook rate(u) {
+    yeet clock nocap {
+        era nocap fr u.aura &gt;= 500 =&gt; &quot;${u.name}: HIM&quot;,
+        era nocap fr u.aura &gt;= 0   =&gt; &quot;${u.name}: mid&quot;,
+        whatever                   =&gt; &quot;${u.name}: cooked&quot;,
+    }
+}
+
+deadass labels = users |&gt; map(u =&gt; rate(u))
+spin label in labels {
+    yap(label)
+}</code></pre>
+</div>
+    </div>
+  </div>
+  <div role="tabpanel" id="tour-js-p" aria-labelledby="tour-js" hidden="until-found">
+    <div class="tab-inner">
+      <div class="code-block">
+  <div class="code-header">
+    <span class="lang-tag">tour.js</span>
+    <button type="button" class="copy-btn">Copy</button>
+  </div>
+  <pre><code data-lang="js">const users = [
+    { name: &quot;Kai&quot;, aura: 900 },
+    { name: &quot;Greg&quot;, aura: -50 },
+];
+
+function rate(u) {
+    if (u.aura &gt;= 500) return `${u.name}: HIM`;
+    if (u.aura &gt;= 0) return `${u.name}: mid`;
+    return `${u.name}: cooked`;
+}
+
+const labels = users.map(u =&gt; rate(u));
+for (const label of labels) {
+    console.log(label);
+}</code></pre>
+</div>
+    </div>
+  </div>
+  <div role="tabpanel" id="tour-py-p" aria-labelledby="tour-py" hidden="until-found">
+    <div class="tab-inner">
+      <div class="code-block">
+  <div class="code-header">
+    <span class="lang-tag">tour.py</span>
+    <button type="button" class="copy-btn">Copy</button>
+  </div>
+  <pre><code data-lang="py">users = [
+    {&quot;name&quot;: &quot;Kai&quot;, &quot;aura&quot;: 900},
+    {&quot;name&quot;: &quot;Greg&quot;, &quot;aura&quot;: -50},
+]
+
+def rate(u):
+    if u[&quot;aura&quot;] &gt;= 500:
+        return f&quot;{u[&#x27;name&#x27;]}: HIM&quot;
+    elif u[&quot;aura&quot;] &gt;= 0:
+        return f&quot;{u[&#x27;name&#x27;]}: mid&quot;
+    return f&quot;{u[&#x27;name&#x27;]}: cooked&quot;
+
+labels = [rate(u) for u in users]
+for label in labels:
+    print(label)</code></pre>
+</div>
+    </div>
+  </div>
+</div>
+
+<h2 id="keyword-table">Complete Keyword Dictionary <a class="anchor" href="#keyword-table">#</a></h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>cook</th><th>JavaScript</th><th>Python</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>lowkey</code></td><td><code>let</code></td><td><code>x = ...</code></td><td>Mutable variable declaration</td></tr>
+      <tr><td><code>deadass</code></td><td><code>const</code></td><td><code>Final</code></td><td>Immutable constant declaration</td></tr>
+      <tr><td><code>nocap</code> / <code>cap</code></td><td><code>true</code> / <code>false</code></td><td><code>True</code> / <code>False</code></td><td>Boolean literals</td></tr>
+      <tr><td><code>ghost</code></td><td><code>null</code></td><td><code>None</code></td><td>Null / absent value</td></tr>
+      <tr><td><code>cook</code></td><td><code>function</code></td><td><code>def</code></td><td>Declare or express a function</td></tr>
+      <tr><td><code>yeet</code></td><td><code>return</code></td><td><code>return</code></td><td>Return from a function</td></tr>
+      <tr><td><code>fr</code> / <code>nah fr</code> / <code>nah</code></td><td><code>if / else if / else</code></td><td><code>if / elif / else</code></td><td>Conditional branching</td></tr>
+      <tr><td><code>clock</code> / <code>era</code> / <code>whatever</code></td><td><code>switch / case / default</code></td><td><code>match / case / _</code></td><td>Pattern matching</td></tr>
+      <tr><td><code>spin</code> / <code>in</code></td><td><code>for ... of</code></td><td><code>for ... in</code></td><td>Iterate lists, ranges, strings, maps</td></tr>
+      <tr><td><code>grind</code></td><td><code>while</code></td><td><code>while</code></td><td>While loop</td></tr>
+      <tr><td><code>dip</code> / <code>skip</code></td><td><code>break</code> / <code>continue</code></td><td><code>break</code> / <code>continue</code></td><td>Loop control</td></tr>
+      <tr><td><code>risk</code> / <code>flop</code> / <code>periodt</code></td><td><code>try / catch / finally</code></td><td><code>try / except / finally</code></td><td>Structured exception handling</td></tr>
+      <tr><td><code>crashout</code></td><td><code>throw</code></td><td><code>raise</code></td><td>Throw a runtime error</td></tr>
+      <tr><td><code>blueprint</code> / <code>me</code></td><td><code>class</code> / <code>this</code></td><td><code>class</code> / <code>self</code></td><td>OOP class definition and receiver</td></tr>
+      <tr><td><code>yoink</code> / <code>from</code> / <code>as</code></td><td><code>import ... from ... as</code></td><td><code>import ... from ... as</code></td><td>Module imports</td></tr>
+      <tr><td><code>drop</code></td><td><code>export</code></td><td><code>__all__</code></td><td>Module exports</td></tr>
+      <tr><td><code>chill</code> / <code>holup</code></td><td><code>async</code> / <code>await</code></td><td><code>async</code> / <code>await</code></td><td>Async task functions and awaiting</td></tr>
+      <tr><td><code>aint</code> / <code>and</code> / <code>or</code> / <code>is</code> / <code>isnt</code></td><td><code>! / &amp;&amp; / || / == / !=</code></td><td><code>not / and / or / == / !=</code></td><td>Readable operator aliases</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="callout note">
+  <span class="callout-title">Note on built-in globals</span>
+  <p><code>yap</code>, <code>spill</code>, <code>listen</code>, <code>bet</code>, <code>len</code>, <code>range</code>, and collection helpers are standard globals rather than reserved keywords.</p>
+</div>
+
+        <nav class="doc-pager" aria-label="Page pagination"><a href="../docs/getting-started.html" class="pager-link prev"><span class="pager-label">&larr; Previous</span><span class="pager-title">Getting Started</span></a><a href="../docs/basics.html" class="pager-link next"><span class="pager-label">Next &rarr;</span><span class="pager-title">Variables &amp; Types</span></a></nav>
+      </article>
+    </main>
+    <aside class="toc" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <nav id="toc-nav" class="toc-nav"></nav>
+    </aside>
+  </div>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div><strong>cook v1.0.0</strong> — MIT License. Standalone pure-Rust bytecode VM, zero external crates.</div>
+      <div class="footer-links">
+        <a href="../docs/index.html">Docs</a>
+        <a href="../docs/stdlib.html">Stdlib</a>
+        <a href="../docs/cli.html">CLI</a>
+        <a href="../playground/index.html">Playground</a>
+        <a href="../download/index.html">Download</a>
+      </div>
+    </div>
+  </footer>
+  <dialog id="search-dialog" class="search-dialog" closedby="any" aria-label="Search cook documentation">
+    <div class="search-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search-input" type="text" inputmode="search" enterkeyhint="search" placeholder="Search guides, keywords, stdlib, error codes..." autocomplete="off" autofocus>
+      <form method="dialog" style="margin:0;"><button type="submit" class="btn btn-secondary btn-sm">Esc</button></form>
+    </div>
+    <ul id="search-results" class="search-results" aria-live="polite"></ul>
+  </dialog>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

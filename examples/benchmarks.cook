@@ -1,0 +1,34 @@
+// benchmarks.cook — prove it's a real bytecode VM, not a regex transpiler
+yoink "time"
+
+cook fib(n) {
+    fr n <= 1 {
+        yeet n
+    }
+    yeet fib(n - 1) + fib(n - 2)
+}
+
+cook count_primes(limit) {
+    lowkey count = 0
+    spin n in 2..=limit {
+        lowkey prime = nocap
+        lowkey d = 2
+        grind d * d <= n {
+            fr n % d == 0 {
+                prime = cap
+                dip
+            }
+            d += 1
+        }
+        fr prime {
+            count += 1
+        }
+    }
+    yeet count
+}
+
+deadass r1 = time.measure(cook() => fib(26))
+yap("fib(26) =", r1.result, "in", r1.formatted)
+
+deadass r2 = time.measure(cook() => count_primes(5000))
+yap("primes <= 5000 =", r2.result, "in", r2.formatted)

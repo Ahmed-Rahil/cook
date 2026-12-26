@@ -1,0 +1,33 @@
+// concurrency.cook — real OS threads + channels + chill/holup async tasks
+yoink "time"
+
+cook heavy_sum(n) {
+    lowkey total = 0
+    spin i in 1..=n {
+        total += i
+    }
+    yeet total
+}
+
+chill cook quick_greeting(who) {
+    yeet "holup succeeded for ${who}"
+}
+
+deadass start = time.now_ms()
+deadass t1 = spawn(heavy_sum, 100000)
+deadass t2 = spawn(heavy_sum, 200000)
+deadass g = quick_greeting("chat")
+
+yap("t1 =", holup t1)
+yap("t2 =", holup t2)
+yap("greeting =", holup g)
+
+// Thread-safe MPSC channel
+deadass ch = channel()
+ch.send({ event: "shipped", aura: 999 })
+ch.send({ event: "went_viral", aura: 9999 })
+ch.close()
+
+yap("msg1:", ch.recv())
+yap("msg2:", ch.recv())
+yap("elapsed:", time.now_ms() - start, "ms")

@@ -1,0 +1,10 @@
+// fizzbuzz.cook — pattern matching edition using `clock`
+spin n in 1..=20 {
+    lowkey out = clock [n % 3 == 0, n % 5 == 0] {
+        era [nocap, nocap] => "FizzBuzz (ate!)",
+        era [nocap, cap]   => "Fizz",
+        era [cap, nocap]   => "Buzz",
+        whatever           => str(n),
+    }
+    yap(out)
+}

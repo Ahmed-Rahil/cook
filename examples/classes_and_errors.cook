@@ -1,0 +1,49 @@
+// classes_and_errors.cook — blueprints, inheritance, risk/flop/periodt, and pipes
+blueprint Creator(name, aura) {
+    cook status() {
+        fr me.aura >= 500 {
+            yeet "${me.name} is actually HIM (+${me.aura})"
+        } nah fr me.aura >= 0 {
+            yeet "${me.name} is lowkey mid (+${me.aura})"
+        } nah {
+            crashout "${me.name} is completely cooked (${me.aura})"
+        }
+    }
+}
+
+blueprint Streamer(name, aura, viewers) : Creator {
+    cook init(name, aura, viewers) {
+        me.name = name
+        me.aura = aura
+        me.viewers = viewers
+    }
+    cook flex() {
+        yeet "${me.name} pulling ${me.viewers} viewers live"
+    }
+}
+
+deadass roster = [
+    Streamer("Kai", 900, 120000),
+    Streamer("Alex", 40, 250),
+    Streamer("Greg", -120, 3),
+]
+
+spin s in roster {
+    yap(s.flex())
+    risk {
+        yap("  -> " + s.status())
+    } flop (err) {
+        yap("  -> CAUGHT: ${err}")
+    } periodt {
+        yap("  -> vibe checked.")
+    }
+}
+
+// Pipe operator + lambdas
+deadass doubled_evens = [1, 2, 3, 4, 5, 6]
+    |> filter(x => x % 2 == 0)
+    |> map(x => x * 10)
+    |> reduce((acc, x) => acc + x, 0)
+
+yap("pipe result:", doubled_evens)
+bet(doubled_evens == 120, "pipe math broke")
