@@ -13,9 +13,20 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 const MAX_FRAMES: usize = 512;
+#[cfg(target_arch = "wasm32")]
+const MAX_RANGE_LEN: i64 = 500_000;
+#[cfg(not(target_arch = "wasm32"))]
 const MAX_RANGE_LEN: i64 = 10_000_000;
+#[cfg(target_arch = "wasm32")]
+const MAX_REPEAT_LEN: usize = 1_000_000;
+#[cfg(not(target_arch = "wasm32"))]
 const MAX_REPEAT_LEN: usize = 100_000_000;
+#[cfg(target_arch = "wasm32")]
+const MAX_LIST_REPEAT_LEN: usize = 100_000;
+#[cfg(not(target_arch = "wasm32"))]
 const MAX_LIST_REPEAT_LEN: usize = 10_000_000;
+#[cfg(target_arch = "wasm32")]
+const MAX_CAPTURE_BYTES: usize = 256 * 1024;
 const NO_HANDLER_IP: u32 = 0xFFFF_FFFF;
 
 enum FrameCode {
@@ -173,10 +184,37 @@ impl VM {
 
     pub fn emit_print(&mut self, text: &str, newline: bool) {
         if let Some(ref mut buf) = self.output_capture {
-            if newline {
-                buf.push(format!("{text}\n"));
-            } else {
-                buf.push(text.to_string());
+            #[cfg(target_arch = "wasm32")]
+            {
+                let cur_len: usize = buf.iter().map(|s| s.len()).sum();
+                if cur_len >= MAX_CAPTURE_BYTES {
+                    return;
+                }
+                let addition = if newline {
+                    format!("{text}\n")
+                } else {
+                    text.to_string()
+                };
+                if cur_len + addition.len() > MAX_CAPTURE_BYTES {
+                    let remain = MAX_CAPTURE_BYTES - cur_len;
+                    let mut end = remain.min(addition.len());
+                    while end > 0 && !addition.is_char_boundary(end) {
+                        end -= 1;
+                    }
+                    buf.push(addition[..end].to_string());
+                    buf.push("\n... [output truncated at 256 KB in browser sandbox]\n".to_string());
+                } else {
+                    buf.push(addition);
+                }
+                return;
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                if newline {
+                    buf.push(format!("{text}\n"));
+                } else {
+                    buf.push(text.to_string());
+                }
             }
         } else if newline {
             println!("{text}");

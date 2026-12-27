@@ -117,10 +117,14 @@
       const instance = await loadCookWasm();
       return callStringExport(instance, fnName, src);
     } catch (err) {
+      if (err instanceof WebAssembly.RuntimeError) {
+        // A WASM trap poisons linear memory/stack state; force a fresh instance on next run.
+        instancePromise = null;
+      }
       return {
         ok: false,
         output: "",
-        error: `cooked[WASM]: failed to initialize real cook VM (${err?.message || err})`,
+        error: `cooked[WASM]: sandbox reset after trap (${err?.message || err})`,
         time_ms: 0,
         bytecode_bytes: 0,
       };

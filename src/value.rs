@@ -226,7 +226,21 @@ impl ChannelHandle {
 
     pub fn recv(&self) -> Result<SendValue, String> {
         let guard = self.rx.lock().map_err(|_| "channel lock poisoned".to_string())?;
-        guard.recv().map_err(|_| "channel closed".to_string())
+        #[cfg(target_arch = "wasm32")]
+        {
+            match guard.try_recv() {
+                Ok(v) => Ok(v),
+                Err(mpsc::TryRecvError::Empty) => Err(
+                    "channel is empty — blocking recv() would deadlock in the single-threaded browser WASM sandbox"
+                        .to_string(),
+                ),
+                Err(mpsc::TryRecvError::Disconnected) => Err("channel closed".to_string()),
+            }
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            guard.recv().map_err(|_| "channel closed".to_string())
+        }
     }
 
     pub fn try_recv(&self) -> Option<SendValue> {

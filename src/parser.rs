@@ -13,11 +13,14 @@ pub fn parse(source: &SourceFile, tokens: Vec<Token>) -> Result<Program, Diagnos
     parser.parse_program()
 }
 
+const MAX_PARSE_DEPTH: usize = 128;
+
 struct Parser<'a> {
     source: &'a SourceFile,
     tokens: Vec<Token>,
     pos: usize,
     eof: Token,
+    depth: usize,
 }
 
 impl<'a> Parser<'a> {
@@ -28,7 +31,21 @@ impl<'a> Parser<'a> {
             tokens,
             pos: 0,
             eof: Token::new(TokenKind::Eof, last_span),
+            depth: 0,
         }
+    }
+
+    fn enter_depth(&mut self, what: &str) -> Result<(), Diagnostic> {
+        self.depth += 1;
+        if self.depth > MAX_PARSE_DEPTH {
+            return Err(self
+                .err_here(
+                    "E128",
+                    format!("{what} nesting too deep (max {MAX_PARSE_DEPTH} levels)"),
+                )
+                .with_hint("simplify deeply nested expressions or blocks"));
+        }
+        Ok(())
     }
 
     // ------------------------------------------------------------------
@@ -260,25 +277,30 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_block(&mut self, ctx: &str) -> Result<Vec<Stmt>, Diagnostic> {
-        self.skip_newlines();
-        self.expect(
-            &TokenKind::LBrace,
-            "E104",
-            Some(&format!("wrap the {ctx} body in `{{ ... }}` — cook ain't Python fr")),
-        )?;
-        self.skip_separators();
-        let mut stmts = Vec::new();
-        while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
-            let stmt = self.parse_stmt()?;
-            stmts.push(stmt);
-            self.expect_stmt_terminator()?;
-        }
-        self.expect(
-            &TokenKind::RBrace,
-            "E103",
-            Some(&format!("missing closing `}}` for {ctx} block")),
-        )?;
-        Ok(stmts)
+        self.enter_depth("block")?;
+        let res = (|| {
+            self.skip_newlines();
+            self.expect(
+                &TokenKind::LBrace,
+                "E104",
+                Some(&format!("wrap the {ctx} body in `{{ ... }}` — cook ain't Python fr")),
+            )?;
+            self.skip_separators();
+            let mut stmts = Vec::new();
+            while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
+                let stmt = self.parse_stmt()?;
+                stmts.push(stmt);
+                self.expect_stmt_terminator()?;
+            }
+            self.expect(
+                &TokenKind::RBrace,
+                "E103",
+                Some(&format!("missing closing `}}` for {ctx} block")),
+            )?;
+            Ok(stmts)
+        })();
+        self.depth -= 1;
+        res
     }
 
     fn parse_stmt(&mut self) -> Result<Stmt, Diagnostic> {
@@ -1024,7 +1046,10 @@ impl<'a> Parser<'a> {
     // ------------------------------------------------------------------
 
     fn parse_expr(&mut self) -> Result<Expr, Diagnostic> {
-        self.parse_assignment()
+        self.enter_depth("expression")?;
+        let res = self.parse_assignment();
+        self.depth -= 1;
+        res
     }
 
     fn match_assign_op(&mut self) -> Option<AssignOp> {
