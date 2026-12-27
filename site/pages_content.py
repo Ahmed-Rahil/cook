@@ -48,7 +48,7 @@ PAGES = [
         "path": "docs/index.html",
         "group": "Start Here",
         "title": "Documentation",
-        "lead": "Welcome to the official cook v1.0.0 documentation — a standalone Gen-Z programming language engineered in pure Rust with zero external crates.",
+        "lead": "Welcome to the official cook v1.0.1 documentation — a standalone Gen-Z programming language engineered in pure Rust with zero external crates.",
         "tags": "overview docs home introduction cookbook",
         "body": f'''
 <h2 id="pick-your-path">Pick your path <a class="anchor" href="#pick-your-path">#</a></h2>
@@ -74,7 +74,7 @@ PAGES = [
 <h2 id="what-makes-cook-real">What makes cook different <a class="anchor" href="#what-makes-cook-real">#</a></h2>
 <p>Most joke languages are thin regex wrappers over Python that fall apart after "Hello, World". <code>cook</code> ships the full engineering stack of a modern indie language:</p>
 <ul>
-  <li><strong>Zero-dependency Rust binary (~4.5 MB native, ~790 KB–1.6 MB compressed):</strong> Lexer, parser, static checker, formatter, bytecode compiler, stack VM, and package manager in pure Rust 2021 edition.</li>
+  <li><strong>Zero-dependency Rust binary (~1.8 MB stripped native, ~723–886 KB compressed):</strong> Lexer, parser, static checker, formatter, bytecode compiler, stack VM, and package manager in pure Rust 2021 edition.</li>
   <li><strong>Real language features:</strong> Lexical closures with mutable upvalues, gradual type annotations, OOP <code>blueprint</code> inheritance, pattern matching (<code>clock</code>), structured <code>risk</code>/<code>flop</code>/<code>periodt</code> unwinding, and OS-thread tasks with MPSC channels.</li>
   <li><strong>Batteries included:</strong> Built-in HTTP/1.1 client and server, RFC 8259 JSON, FIPS SHA-256 / HMAC / Base64 / UUID v4, backtracking regex engine, and testing framework.</li>
   <li><strong>Standalone executables:</strong> <code>cook build app.cook -o my-app</code> bundles compiled bytecode into a self-executing binary via a <code>COOKBIN!</code> trailer.</li>
@@ -800,8 +800,8 @@ cool_pkg = "git:https://github.com/user/cool_pkg.git"''', "cook.toml")}
     <tbody>
       <tr><td>Recursive <code>fib(26)</code></td><td><code>121393</code></td><td><code>124.77ms</code></td></tr>
       <tr><td>Trial-division primes &le; 5000</td><td><code>669</code></td><td><code>16.71ms</code></td></tr>
-      <tr><td>Binary size (release, Linux x64; ~790 KB–1.6 MB compressed archives)</td><td>—</td><td><code>4.5 MB</code></td></tr>
-      <tr><td>Unit + integration test suite (54 tests)</td><td><code>54 passed</code></td><td><code>0.16s</code></td></tr>
+      <tr><td>Binary size (stripped release, Linux x64; ~723–886 KB compressed archives)</td><td>—</td><td><code>1.8 MB</code></td></tr>
+      <tr><td>Unit + integration + regression test suite (73 tests)</td><td><code>73 passed</code></td><td><code>0.16s</code></td></tr>
     </tbody>
   </table>
 </div>

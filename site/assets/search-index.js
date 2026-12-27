@@ -1,6 +1,6 @@
 window.COOK_SEARCH_INDEX = [
   {
-    "title": "Download & Install v1.0.0",
+    "title": "Download & Install v1.0.1",
     "section": "Download",
     "url": "download/index.html",
     "text": "One-line installers for macOS/Linux/Windows, Cargo source build, and release archives.",
@@ -17,7 +17,7 @@ window.COOK_SEARCH_INDEX = [
     "title": "Documentation",
     "section": "Docs \u00b7 Start Here",
     "url": "docs/index.html",
-    "text": "Welcome to the official cook v1.0.0 documentation \u2014 a standalone Gen-Z programming language engineered in pure Rust with zero external crates.",
+    "text": "Welcome to the official cook v1.0.1 documentation \u2014 a standalone Gen-Z programming language engineered in pure Rust with zero external crates.",
     "tags": "overview docs home introduction cookbook"
   },
   {

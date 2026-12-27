@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static multi-page documentation site generator for cook v1.0.0.
+"""Static multi-page documentation site generator for cook v1.0.1.
 Outputs 17 dedicated HTML pages, search-index.js, and verifies every internal link.
 """
 import html
@@ -10,8 +10,7 @@ from pathlib import Path
 from pages_content import PAGES, SIDEBAR, code, callout
 
 SITE_DIR = Path(__file__).resolve().parent
-# TODO_RELEASE: bump RELEASE_TAG once the new GitHub release tag is published.
-RELEASE_TAG = "v1.0.0"
+RELEASE_TAG = "v1.0.1"
 
 FLAT_NAV = [
     (path, label)
@@ -268,7 +267,7 @@ http.serve(8080, cook(req, res) {
 
         <div class="stats-row">
           <div><div class="stat-num">0 crates</div><div class="stat-desc">Pure Rust 2021 stdlib, instant offline builds</div></div>
-          <div><div class="stat-num">~790 KB–1.6 MB</div><div class="stat-desc">Compressed archives (~4.5 MB stripped native binary)</div></div>
+          <div><div class="stat-num">~723–886 KB</div><div class="stat-desc">Compressed archives (~1.8 MB stripped native binary)</div></div>
           <div><div class="stat-num">12 modules</div><div class="stat-desc">http, fs, json, crypto, regex, testing &amp; more</div></div>
           <div><div class="stat-num">COOKBIN!</div><div class="stat-desc">Bundles apps into standalone executables</div></div>
         </div>
@@ -339,7 +338,7 @@ def build_download_page():
       <div class="page-container">
         <span class="dl-badge">Latest release · {RELEASE_TAG}</span>
         <h1 style="margin-top:0.65rem;">Download &amp; Install cook</h1>
-        <p>Compressed release archives are ~790 KB–1.6 MB (~4.5 MB stripped native binary with the compiler, bytecode VM, REPL, formatter, linter, test runner, and package manager built in).</p>
+        <p>Compressed release archives are ~723–886 KB (~1.8 MB stripped native binary with the compiler, bytecode VM, REPL, formatter, linter, test runner, and package manager built in).</p>
       </div>
     </section>
 
@@ -354,13 +353,13 @@ def build_download_page():
           </div>
           <div role="tabpanel" id="dl-unix-p" aria-labelledby="dl-unix" tabindex="0">
             <div class="tab-inner">
-              <p>Installs to <code>~/.local/bin/cook</code>. Automatically falls back to building from source if cargo is installed.</p>
+              <p>Installs to <code>~/.local/bin/cook</code> and verifies <code>SHA256SUMS.txt</code>. Automatically falls back to building from source if cargo is installed.</p>
               {code("sh", "curl -fsSL https://ahmed-rahil.github.io/cook/install.sh | sh", "Terminal")}
             </div>
           </div>
           <div role="tabpanel" id="dl-win-p" aria-labelledby="dl-win" hidden="until-found">
             <div class="tab-inner">
-              <p>Installs <code>cook.exe</code> to <code>%USERPROFILE%\\.cook\\bin</code> and updates your user <code>PATH</code>.</p>
+              <p>Installs <code>cook.exe</code> to <code>%USERPROFILE%\\.cook\\bin</code>, verifies <code>SHA256SUMS.txt</code>, and updates your user <code>PATH</code>.</p>
               {code("powershell", "irm https://ahmed-rahil.github.io/cook/install.ps1 | iex", "PowerShell")}
             </div>
           </div>
@@ -371,7 +370,7 @@ def build_download_page():
             </div>
           </div>
         </div>
-        <p style="font-size:0.86rem;color:var(--text-3);margin:0.5rem 0 1rem;">Homebrew tap, npm, and crates.io packages are planned once <code>v1.0.1</code> stabilizes (formula/shim templates live in <code>packaging/</code>).</p>
+        <p style="font-size:0.86rem;color:var(--text-3);margin:0.5rem 0 1rem;">Homebrew tap, npm, and crates.io packages are planned for a future release (formula/shim templates live in <code>packaging/</code>).</p>
         {callout("note", "Building locally from this repo", '<p>Run <code>./install.sh</code> or <code>cargo build --release</code> in the repository root. Verify with <code>cook --version</code>.</p>')}
       </section>
 
@@ -387,44 +386,43 @@ def build_download_page():
               <tr>
                 <td>macOS Apple Silicon<br><code style="font-size:0.76em;">aarch64-apple-darwin</code></td>
                 <td><a href="{dl_base}/cook-{RELEASE_TAG}-aarch64-apple-darwin.tar.gz"><code>cook-{RELEASE_TAG}-aarch64-apple-darwin.tar.gz</code></a></td>
-                <td>790 KB</td>
-                <td><code>34e69d7d97a6&hellip;</code></td>
-              </tr>
-              <tr>
-                <td>Windows x86_64<br><code style="font-size:0.76em;">x86_64-pc-windows-msvc</code></td>
-                <td><a href="{dl_base}/cook-{RELEASE_TAG}-x86_64-pc-windows-msvc.zip"><code>cook-{RELEASE_TAG}-x86_64-pc-windows-msvc.zip</code></a></td>
-                <td>822 KB</td>
-                <td><code>3bd77801f510&hellip;</code></td>
-              </tr>
-              <tr>
-                <td>macOS Intel<br><code style="font-size:0.76em;">x86_64-apple-darwin</code></td>
-                <td><a href="{dl_base}/cook-{RELEASE_TAG}-x86_64-apple-darwin.tar.gz"><code>cook-{RELEASE_TAG}-x86_64-apple-darwin.tar.gz</code></a></td>
-                <td>831 KB</td>
-                <td><code>af176b49b53b&hellip;</code></td>
+                <td>723 KB</td>
+                <td><code>3279726dfbe5&hellip;</code></td>
               </tr>
               <tr>
                 <td>Linux ARM64<br><code style="font-size:0.76em;">aarch64-unknown-linux-gnu</code></td>
                 <td><a href="{dl_base}/cook-{RELEASE_TAG}-aarch64-unknown-linux-gnu.tar.gz"><code>cook-{RELEASE_TAG}-aarch64-unknown-linux-gnu.tar.gz</code></a></td>
-                <td>1.39 MB</td>
-                <td><code>dd0a8327bee4&hellip;</code></td>
+                <td>751 KB</td>
+                <td><code>03f8dfd4379f&hellip;</code></td>
               </tr>
               <tr>
-                <td>Linux x86_64<br><code style="font-size:0.76em;">x86_64-unknown-linux-gnu</code></td>
-                <td><a href="{dl_base}/cook-{RELEASE_TAG}-x86_64-unknown-linux-gnu.tar.gz"><code>cook-{RELEASE_TAG}-x86_64-unknown-linux-gnu.tar.gz</code></a></td>
-                <td>1.56 MB</td>
-                <td><code>a9530b4c7cfa&hellip;</code></td>
+                <td>macOS Intel<br><code style="font-size:0.76em;">x86_64-apple-darwin</code></td>
+                <td><a href="{dl_base}/cook-{RELEASE_TAG}-x86_64-apple-darwin.tar.gz"><code>cook-{RELEASE_TAG}-x86_64-apple-darwin.tar.gz</code></a></td>
+                <td>765 KB</td>
+                <td><code>971b64185044&hellip;</code></td>
               </tr>
-              <!-- TODO_RELEASE: replace pending musl placeholder with archive link, size, and SHA-256 after v1.0.1 builds -->
+              <tr>
+                <td>Linux x86_64 (glibc)<br><code style="font-size:0.76em;">x86_64-unknown-linux-gnu</code></td>
+                <td><a href="{dl_base}/cook-{RELEASE_TAG}-x86_64-unknown-linux-gnu.tar.gz"><code>cook-{RELEASE_TAG}-x86_64-unknown-linux-gnu.tar.gz</code></a></td>
+                <td>806 KB</td>
+                <td><code>3ba08615b564&hellip;</code></td>
+              </tr>
+              <tr>
+                <td>Windows x86_64<br><code style="font-size:0.76em;">x86_64-pc-windows-msvc</code></td>
+                <td><a href="{dl_base}/cook-{RELEASE_TAG}-x86_64-pc-windows-msvc.zip"><code>cook-{RELEASE_TAG}-x86_64-pc-windows-msvc.zip</code></a></td>
+                <td>819 KB</td>
+                <td><code>4ab1a0fba70c&hellip;</code></td>
+              </tr>
               <tr>
                 <td>Linux x86_64 (static musl)<br><code style="font-size:0.76em;">x86_64-unknown-linux-musl</code></td>
-                <td><span style="color:var(--text-3);font-size:0.86rem;">Builds &amp; checksums coming with <code>v1.0.1</code></span></td>
-                <td>—</td>
-                <td><code>pending v1.0.1</code></td>
+                <td><a href="{dl_base}/cook-{RELEASE_TAG}-x86_64-unknown-linux-musl.tar.gz"><code>cook-{RELEASE_TAG}-x86_64-unknown-linux-musl.tar.gz</code></a></td>
+                <td>886 KB</td>
+                <td><code>823dd198a70e&hellip;</code></td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p style="font-size:0.86rem;color:var(--text-3);margin:0.75rem 0 0;">All archives published on <a href="https://github.com/Ahmed-Rahil/cook/releases/tag/{RELEASE_TAG}">GitHub Releases ({RELEASE_TAG})</a>. Sizes shown are compressed download archives; unpacked native binaries are ~4.5 MB on Linux x86_64.</p>
+        <p style="font-size:0.86rem;color:var(--text-3);margin:0.75rem 0 0;">All archives published on <a href="https://github.com/Ahmed-Rahil/cook/releases/tag/{RELEASE_TAG}">GitHub Releases ({RELEASE_TAG})</a>. Sizes shown are compressed download archives; stripped native binaries are ~1.8 MB on Linux x86_64.</p>
       </section>
 
       <section>

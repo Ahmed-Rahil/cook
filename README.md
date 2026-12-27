@@ -44,7 +44,7 @@ irm https://ahmed-rahil.github.io/cook/install.ps1 | iex
 ```
 
 **Static Linux (`musl`) & prebuilt archives:**
-Release builds ship compressed archives at **~790 KB–1.6 MB** (extracting to a single standalone binary with zero runtime dependencies). On Linux x86_64, prefer the fully static `x86_64-unknown-linux-musl` tarball when targeting older `glibc` distros or Alpine.
+Release builds ship compressed archives at **~723–886 KB** (extracting to a stripped standalone binary ~1.8 MB on Linux x86_64 with zero runtime dependencies). On Linux x86_64, prefer the fully static `x86_64-unknown-linux-musl` tarball when targeting older `glibc` distros or Alpine.
 
 Verify any downloaded archive against the release `SHA256SUMS.txt`:
 ```sh
@@ -68,7 +68,7 @@ cook -e "yap('ate and left no crumbs')"
 
 ## Why `cook` Doesn't Fizzle Out Like Meme Languages
 
-Most joke languages are 40-line Python `str.replace()` scripts. `cook` is engineered from scratch in **pure Rust with zero external crates** (compressed release archives ~790 KB–1.6 MB; single stripped standalone binary on disk):
+Most joke languages are 40-line Python `str.replace()` scripts. `cook` is engineered from scratch in **pure Rust with zero external crates** (compressed release archives ~723–886 KB; ~1.8 MB stripped standalone binary on disk):
 
 - **Real Bytecode VM** — Lexer (brace-depth `${}` interpolation), Pratt/recursive-descent parser, static checker, bytecode compiler, stack VM, closures with mutable upvalues, `.cooked` serialization, and `cook dis` disassembler.
 - **Standalone Compiled Binaries** — `cook build app.cook -o my-app` bundles your compiled bytecode directly onto the runtime with a `COOKBIN!` trailer so your app runs standalone with zero dependencies.

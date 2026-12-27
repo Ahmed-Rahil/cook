@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Download &amp; Install — cook</title>
-  <meta name="description" content="Download cook v1.0.0 for Linux, macOS, and Windows. Zero external dependencies, compressed release archives, standalone native binary, and VS Code extension.">
+  <meta name="description" content="Download cook v1.0.1 for Linux, macOS, and Windows. Zero external dependencies, compressed release archives, standalone native binary, and VS Code extension.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d94e1f'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' font-weight='700' text-anchor='middle' fill='%23fff'%3E%26gt;_%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,7 +28,7 @@
       <a href="../index.html" class="brand">
         <span class="brand-mark">&gt;_</span>
         <span>cook</span>
-        <span class="brand-ver">v1.0.0</span>
+        <span class="brand-ver">v1.0.1</span>
       </a>
       <button type="button" class="search-trigger" data-search-open aria-label="Search documentation">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -53,9 +53,9 @@
   <main id="main-content">
     <section class="page-header">
       <div class="page-container">
-        <span class="dl-badge">Latest release · v1.0.0</span>
+        <span class="dl-badge">Latest release · v1.0.1</span>
         <h1 style="margin-top:0.65rem;">Download &amp; Install cook</h1>
-        <p>Compressed release archives are ~790 KB–1.6 MB (~4.5 MB stripped native binary with the compiler, bytecode VM, REPL, formatter, linter, test runner, and package manager built in).</p>
+        <p>Compressed release archives are ~723–886 KB (~1.8 MB stripped native binary with the compiler, bytecode VM, REPL, formatter, linter, test runner, and package manager built in).</p>
       </div>
     </section>
 
@@ -70,7 +70,7 @@
           </div>
           <div role="tabpanel" id="dl-unix-p" aria-labelledby="dl-unix" tabindex="0">
             <div class="tab-inner">
-              <p>Installs to <code>~/.local/bin/cook</code>. Automatically falls back to building from source if cargo is installed.</p>
+              <p>Installs to <code>~/.local/bin/cook</code> and verifies <code>SHA256SUMS.txt</code>. Automatically falls back to building from source if cargo is installed.</p>
               <div class="code-block">
   <div class="code-header">
     <span class="lang-tag">Terminal</span>
@@ -82,7 +82,7 @@
           </div>
           <div role="tabpanel" id="dl-win-p" aria-labelledby="dl-win" hidden="until-found">
             <div class="tab-inner">
-              <p>Installs <code>cook.exe</code> to <code>%USERPROFILE%\.cook\bin</code> and updates your user <code>PATH</code>.</p>
+              <p>Installs <code>cook.exe</code> to <code>%USERPROFILE%\.cook\bin</code>, verifies <code>SHA256SUMS.txt</code>, and updates your user <code>PATH</code>.</p>
               <div class="code-block">
   <div class="code-header">
     <span class="lang-tag">PowerShell</span>
@@ -105,7 +105,7 @@
             </div>
           </div>
         </div>
-        <p style="font-size:0.86rem;color:var(--text-3);margin:0.5rem 0 1rem;">Homebrew tap, npm, and crates.io packages are planned once <code>v1.0.1</code> stabilizes (formula/shim templates live in <code>packaging/</code>).</p>
+        <p style="font-size:0.86rem;color:var(--text-3);margin:0.5rem 0 1rem;">Homebrew tap, npm, and crates.io packages are planned for a future release (formula/shim templates live in <code>packaging/</code>).</p>
         <div class="callout note">
   <span class="callout-title">Building locally from this repo</span>
   <p>Run <code>./install.sh</code> or <code>cargo build --release</code> in the repository root. Verify with <code>cook --version</code>.</p>
@@ -114,8 +114,8 @@
 
       <section>
         <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0.75rem;margin-bottom:0.75rem;">
-          <h2 style="font-family:var(--font-display);margin:0;">Platform Release Matrix (v1.0.0)</h2>
-          <a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.0/SHA256SUMS.txt" style="font-size:0.88rem;font-weight:500;">View full SHA256SUMS.txt &rarr;</a>
+          <h2 style="font-family:var(--font-display);margin:0;">Platform Release Matrix (v1.0.1)</h2>
+          <a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.1/SHA256SUMS.txt" style="font-size:0.88rem;font-weight:500;">View full SHA256SUMS.txt &rarr;</a>
         </div>
         <div class="table-wrap">
           <table>
@@ -123,45 +123,44 @@
             <tbody>
               <tr>
                 <td>macOS Apple Silicon<br><code style="font-size:0.76em;">aarch64-apple-darwin</code></td>
-                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.0/cook-v1.0.0-aarch64-apple-darwin.tar.gz"><code>cook-v1.0.0-aarch64-apple-darwin.tar.gz</code></a></td>
-                <td>790 KB</td>
-                <td><code>34e69d7d97a6&hellip;</code></td>
-              </tr>
-              <tr>
-                <td>Windows x86_64<br><code style="font-size:0.76em;">x86_64-pc-windows-msvc</code></td>
-                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.0/cook-v1.0.0-x86_64-pc-windows-msvc.zip"><code>cook-v1.0.0-x86_64-pc-windows-msvc.zip</code></a></td>
-                <td>822 KB</td>
-                <td><code>3bd77801f510&hellip;</code></td>
-              </tr>
-              <tr>
-                <td>macOS Intel<br><code style="font-size:0.76em;">x86_64-apple-darwin</code></td>
-                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.0/cook-v1.0.0-x86_64-apple-darwin.tar.gz"><code>cook-v1.0.0-x86_64-apple-darwin.tar.gz</code></a></td>
-                <td>831 KB</td>
-                <td><code>af176b49b53b&hellip;</code></td>
+                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.1/cook-v1.0.1-aarch64-apple-darwin.tar.gz"><code>cook-v1.0.1-aarch64-apple-darwin.tar.gz</code></a></td>
+                <td>723 KB</td>
+                <td><code>3279726dfbe5&hellip;</code></td>
               </tr>
               <tr>
                 <td>Linux ARM64<br><code style="font-size:0.76em;">aarch64-unknown-linux-gnu</code></td>
-                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.0/cook-v1.0.0-aarch64-unknown-linux-gnu.tar.gz"><code>cook-v1.0.0-aarch64-unknown-linux-gnu.tar.gz</code></a></td>
-                <td>1.39 MB</td>
-                <td><code>dd0a8327bee4&hellip;</code></td>
+                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.1/cook-v1.0.1-aarch64-unknown-linux-gnu.tar.gz"><code>cook-v1.0.1-aarch64-unknown-linux-gnu.tar.gz</code></a></td>
+                <td>751 KB</td>
+                <td><code>03f8dfd4379f&hellip;</code></td>
               </tr>
               <tr>
-                <td>Linux x86_64<br><code style="font-size:0.76em;">x86_64-unknown-linux-gnu</code></td>
-                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.0/cook-v1.0.0-x86_64-unknown-linux-gnu.tar.gz"><code>cook-v1.0.0-x86_64-unknown-linux-gnu.tar.gz</code></a></td>
-                <td>1.56 MB</td>
-                <td><code>a9530b4c7cfa&hellip;</code></td>
+                <td>macOS Intel<br><code style="font-size:0.76em;">x86_64-apple-darwin</code></td>
+                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.1/cook-v1.0.1-x86_64-apple-darwin.tar.gz"><code>cook-v1.0.1-x86_64-apple-darwin.tar.gz</code></a></td>
+                <td>765 KB</td>
+                <td><code>971b64185044&hellip;</code></td>
               </tr>
-              <!-- TODO_RELEASE: replace pending musl placeholder with archive link, size, and SHA-256 after v1.0.1 builds -->
+              <tr>
+                <td>Linux x86_64 (glibc)<br><code style="font-size:0.76em;">x86_64-unknown-linux-gnu</code></td>
+                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.1/cook-v1.0.1-x86_64-unknown-linux-gnu.tar.gz"><code>cook-v1.0.1-x86_64-unknown-linux-gnu.tar.gz</code></a></td>
+                <td>806 KB</td>
+                <td><code>3ba08615b564&hellip;</code></td>
+              </tr>
+              <tr>
+                <td>Windows x86_64<br><code style="font-size:0.76em;">x86_64-pc-windows-msvc</code></td>
+                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.1/cook-v1.0.1-x86_64-pc-windows-msvc.zip"><code>cook-v1.0.1-x86_64-pc-windows-msvc.zip</code></a></td>
+                <td>819 KB</td>
+                <td><code>4ab1a0fba70c&hellip;</code></td>
+              </tr>
               <tr>
                 <td>Linux x86_64 (static musl)<br><code style="font-size:0.76em;">x86_64-unknown-linux-musl</code></td>
-                <td><span style="color:var(--text-3);font-size:0.86rem;">Builds &amp; checksums coming with <code>v1.0.1</code></span></td>
-                <td>—</td>
-                <td><code>pending v1.0.1</code></td>
+                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.1/cook-v1.0.1-x86_64-unknown-linux-musl.tar.gz"><code>cook-v1.0.1-x86_64-unknown-linux-musl.tar.gz</code></a></td>
+                <td>886 KB</td>
+                <td><code>823dd198a70e&hellip;</code></td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p style="font-size:0.86rem;color:var(--text-3);margin:0.75rem 0 0;">All archives published on <a href="https://github.com/Ahmed-Rahil/cook/releases/tag/v1.0.0">GitHub Releases (v1.0.0)</a>. Sizes shown are compressed download archives; unpacked native binaries are ~4.5 MB on Linux x86_64.</p>
+        <p style="font-size:0.86rem;color:var(--text-3);margin:0.75rem 0 0;">All archives published on <a href="https://github.com/Ahmed-Rahil/cook/releases/tag/v1.0.1">GitHub Releases (v1.0.1)</a>. Sizes shown are compressed download archives; stripped native binaries are ~1.8 MB on Linux x86_64.</p>
       </section>
 
       <section>
@@ -181,7 +180,7 @@
   </main>
   <footer class="site-footer">
     <div class="footer-inner">
-      <div><strong>cook v1.0.0</strong> — MIT License. Standalone pure-Rust bytecode VM, zero external crates.</div>
+      <div><strong>cook v1.0.1</strong> — MIT License. Standalone pure-Rust bytecode VM, zero external crates.</div>
       <div class="footer-links">
         <a href="../docs/index.html">Docs</a>
         <a href="../docs/stdlib.html">Stdlib</a>
