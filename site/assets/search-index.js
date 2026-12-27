@@ -444,7 +444,7 @@ window.COOK_SEARCH_INDEX = [
     "title": "How does the browser Playground differ from the CLI?",
     "section": "FAQ (Reference)",
     "url": "docs/faq.html#browser-vs-cli",
-    "text": "The browser Playground executes core cook syntax locally in JavaScript for zero-install sharing. The native Rust CLI runs\u2026",
+    "text": "The browser Playground runs the real Rust cook compiler, checker, formatter, disassembler, and bytecode VM compiled to\u2026",
     "tags": "faq questions transpiler rust typing binaries"
   }
 ];

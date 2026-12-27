@@ -172,9 +172,20 @@ pub fn build_module() -> Value {
                 Value::new_native("testing.test", |vm, args| {
                     let name = args.first().map(|v| v.display_str()).ok_or("testing.test: missing name")?;
                     let f = args.get(1).cloned().ok_or("testing.test: missing function")?;
-                    let start = std::time::Instant::now();
-                    let res = vm.call_value(f, Vec::new());
-                    let ms = start.elapsed().as_secs_f64() * 1000.0;
+                    #[cfg(target_arch = "wasm32")]
+                    let (res, ms) = {
+                        let start = crate::wasm::now_ms();
+                        let r = vm.call_value(f, Vec::new());
+                        let elapsed = (crate::wasm::now_ms() - start).max(0.0);
+                        (r, elapsed)
+                    };
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let (res, ms) = {
+                        let start = std::time::Instant::now();
+                        let r = vm.call_value(f, Vec::new());
+                        let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+                        (r, elapsed)
+                    };
                     let entry = match res {
                         Ok(_) => TestEntry { name: full_name(&name), passed: true, skipped: false, message: None, ms },
                         Err(e) => TestEntry { name: full_name(&name), passed: false, skipped: false, message: Some(e), ms },

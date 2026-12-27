@@ -1,18 +1,22 @@
 pub mod ast;
 pub mod bytecode;
 pub mod checker;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod cli;
 pub mod compiler;
 pub mod diagnostic;
 pub mod formatter;
 pub mod lexer;
 pub mod parser;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod pkg;
 pub mod span;
 pub mod stdlib;
 pub mod token;
 pub mod value;
 pub mod vm;
+#[cfg(target_arch = "wasm32")]
+pub mod wasm;
 
 use crate::bytecode::Chunk;
 use crate::diagnostic::Diagnostic;

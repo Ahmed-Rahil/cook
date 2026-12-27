@@ -1,5 +1,6 @@
 use crate::value::Value;
 use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::{SystemTime, UNIX_EPOCH};
 
 static RNG_STATE: AtomicU64 = AtomicU64::new(0x9E37_79B9_7F4A_7C15);
@@ -7,11 +8,20 @@ static RNG_STATE: AtomicU64 = AtomicU64::new(0x9E37_79B9_7F4A_7C15);
 fn next_u64() -> u64 {
     let mut s = RNG_STATE.load(Ordering::Relaxed);
     if s == 0x9E37_79B9_7F4A_7C15 {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_nanos() as u64)
-            .unwrap_or(1234567);
-        s ^= nanos ^ (std::process::id() as u64).rotate_left(17);
+        #[cfg(target_arch = "wasm32")]
+        {
+            let mut buf = [0u8; 8];
+            crate::wasm::random_bytes(&mut buf);
+            s ^= u64::from_le_bytes(buf) ^ (crate::wasm::now_ms().to_bits());
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let nanos = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos() as u64)
+                .unwrap_or(1234567);
+            s ^= nanos ^ (std::process::id() as u64).rotate_left(17);
+        }
     }
     // xorshift64*
     s ^= s >> 12;

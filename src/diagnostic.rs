@@ -197,8 +197,15 @@ pub fn suggest_similar<'a>(target: &str, candidates: impl IntoIterator<Item = &'
 
 /// Whether stderr likely supports ANSI colors.
 pub fn supports_color() -> bool {
-    if std::env::var_os("NO_COLOR").is_some() {
-        return false;
+    #[cfg(target_arch = "wasm32")]
+    {
+        false
     }
-    std::env::var("TERM").map(|t| t != "dumb").unwrap_or(false)
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        if std::env::var_os("NO_COLOR").is_some() {
+            return false;
+        }
+        std::env::var("TERM").map(|t| t != "dumb").unwrap_or(false)
+    }
 }

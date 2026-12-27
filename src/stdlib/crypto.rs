@@ -1,7 +1,11 @@
 use crate::value::Value;
+#[cfg(not(target_arch = "wasm32"))]
 use std::fs::File;
+#[cfg(not(target_arch = "wasm32"))]
 use std::io::Read;
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const HEX_LOWER: &[u8; 16] = b"0123456789abcdef";
@@ -28,6 +32,7 @@ const SHA256_K: [u32; 64] = [
 const FNV1A_OFFSET_BASIS: u64 = 0xcbf29ce484222325;
 const FNV1A_PRIME: u64 = 0x00000100000001b3;
 
+#[cfg(not(target_arch = "wasm32"))]
 static UUID_FALLBACK_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 pub fn build_module() -> Value {
@@ -418,14 +423,22 @@ fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
 }
 
 fn fill_random_bytes(buf: &mut [u8; 16]) {
-    if let Ok(mut file) = File::open("/dev/urandom") {
-        if file.read_exact(buf).is_ok() {
-            return;
-        }
+    #[cfg(target_arch = "wasm32")]
+    {
+        crate::wasm::random_bytes(buf);
     }
-    fallback_random_bytes(buf);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        if let Ok(mut file) = File::open("/dev/urandom") {
+            if file.read_exact(buf).is_ok() {
+                return;
+            }
+        }
+        fallback_random_bytes(buf);
+    }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn fallback_random_bytes(buf: &mut [u8; 16]) {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)

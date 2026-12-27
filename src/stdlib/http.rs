@@ -1,21 +1,3 @@
-use crate::stdlib::json::{parse_json, stringify_json};
-use crate::value::{map_get, map_set, Value};
-use crate::vm::VM;
-use std::cell::RefCell;
-use std::io::{self, Cursor, Read, Write};
-use std::net::{TcpListener, TcpStream, ToSocketAddrs};
-use std::process::{Command, Stdio};
-use std::rc::Rc;
-use std::time::Duration;
-
-const MAX_REDIRECTS: usize = 5;
-const MAX_HEADER_BYTES: usize = 1024 * 1024;
-const CLIENT_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
-const CLIENT_READ_TIMEOUT: Duration = Duration::from_secs(30);
-const CLIENT_WRITE_TIMEOUT: Duration = Duration::from_secs(15);
-const SERVER_READ_TIMEOUT: Duration = Duration::from_secs(5);
-const SERVER_WRITE_TIMEOUT: Duration = Duration::from_secs(5);
-
 pub fn status_text(code: i64) -> &'static str {
     match code {
         100 => "Continue",
@@ -71,6 +53,28 @@ pub fn status_text(code: i64) -> &'static str {
         _ => "Unknown",
     }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+mod native {
+use super::status_text;
+use crate::stdlib::json::{parse_json, stringify_json};
+use crate::value::{map_get, map_set, Value};
+use crate::vm::VM;
+use std::cell::RefCell;
+use std::io::{self, Cursor, Read, Write};
+use std::net::{TcpListener, TcpStream, ToSocketAddrs};
+use std::process::{Command, Stdio};
+use std::rc::Rc;
+use std::time::Duration;
+
+const MAX_REDIRECTS: usize = 5;
+const MAX_HEADER_BYTES: usize = 1024 * 1024;
+const CLIENT_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+const CLIENT_READ_TIMEOUT: Duration = Duration::from_secs(30);
+const CLIENT_WRITE_TIMEOUT: Duration = Duration::from_secs(15);
+const SERVER_READ_TIMEOUT: Duration = Duration::from_secs(5);
+const SERVER_WRITE_TIMEOUT: Duration = Duration::from_secs(5);
+
 
 #[derive(Debug, Clone)]
 struct ParsedUrl {
@@ -1437,4 +1441,37 @@ pub fn build_module() -> Value {
             ),
         ],
     )
+}
+
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn build_module() -> crate::value::Value {
+    use crate::value::Value;
+    let fns = ["get", "post", "put", "delete", "request", "serve"];
+    let mut exports: Vec<(String, Value)> = fns
+        .into_iter()
+        .map(|name| {
+            let full = format!("http.{name}");
+            (
+                name.to_string(),
+                Value::new_native(full.clone(), move |_vm, _args| {
+                    Err(format!("{full} is disabled in the browser WASM sandbox — use the native cook CLI"))
+                }),
+            )
+        })
+        .collect();
+    exports.push((
+        "status_text".to_string(),
+        Value::new_native("http.status_text", |_vm, args| {
+            let code = args.first().and_then(|v| match v { Value::Int(i) => Some(*i), _ => None }).unwrap_or(200);
+            Ok(Value::Str(status_text(code).to_string()))
+        }),
+    ));
+    Value::new_module("http", exports)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn build_module() -> crate::value::Value {
+    native::build_module()
 }

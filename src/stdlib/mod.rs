@@ -10,11 +10,14 @@ pub mod regex_mod;
 pub mod testing;
 pub mod time;
 
+#[cfg(not(target_arch = "wasm32"))]
 use crate::bytecode::Chunk;
 use crate::value::{map_get, map_set, ChannelHandle, SendValue, TaskHandle, Value};
 use crate::vm::VM;
+#[cfg(not(target_arch = "wasm32"))]
 use std::io::{self, BufRead, Write};
 use std::rc::Rc;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
 
 pub const BUILTIN_GLOBALS: &[&str] = &[
@@ -65,16 +68,24 @@ pub fn register_all(vm: &mut VM) {
     vm.define_global(
         "listen",
         Value::new_native("listen", |vm, args| {
-            if let Some(prompt) = args.first() {
-                vm.emit_print(&prompt.display_str(), false);
-                let _ = io::stdout().flush();
+            #[cfg(target_arch = "wasm32")]
+            {
+                let _ = (vm, args);
+                Err("listen() (stdin) is unavailable in the browser WASM sandbox".to_string())
             }
-            let mut line = String::new();
-            io::stdin()
-                .lock()
-                .read_line(&mut line)
-                .map_err(|e| format!("listen failed: {e}"))?;
-            Ok(Value::Str(line.trim_end_matches(&['\r', '\n'][..]).to_string()))
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                if let Some(prompt) = args.first() {
+                    vm.emit_print(&prompt.display_str(), false);
+                    let _ = io::stdout().flush();
+                }
+                let mut line = String::new();
+                io::stdin()
+                    .lock()
+                    .read_line(&mut line)
+                    .map_err(|e| format!("listen failed: {e}"))?;
+                Ok(Value::Str(line.trim_end_matches(&['\r', '\n'][..]).to_string()))
+            }
         }),
         true,
     );
@@ -354,9 +365,17 @@ pub fn register_all(vm: &mut VM) {
     vm.define_global(
         "sleep",
         Value::new_native("sleep", |_vm, args| {
-            let ms = args.first().and_then(|v| v.as_f64()).unwrap_or(0.0).max(0.0);
-            std::thread::sleep(Duration::from_secs_f64(ms / 1000.0));
-            Ok(Value::Ghost)
+            #[cfg(target_arch = "wasm32")]
+            {
+                let _ = args;
+                Err("sleep() is disabled in the browser WASM sandbox (blocking the UI thread is disallowed)".to_string())
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let ms = args.first().and_then(|v| v.as_f64()).unwrap_or(0.0).max(0.0);
+                std::thread::sleep(Duration::from_secs_f64(ms / 1000.0));
+                Ok(Value::Ghost)
+            }
         }),
         true,
     );
@@ -374,7 +393,8 @@ pub fn register_all(vm: &mut VM) {
                 return Err("spawn: expected a function to run".to_string());
             }
             let func = args.remove(0);
-            // If zero-upvalue bytecode closure AND all args are sendable, run on a real OS thread!
+            // If zero-upvalue bytecode closure AND all args are sendable, run on a real OS thread (native only)!
+            #[cfg(not(target_arch = "wasm32"))]
             if let Value::Closure(ref c) = func {
                 if c.proto.upvalues.is_empty() {
                     let mut send_args = Vec::with_capacity(args.len());
@@ -410,7 +430,7 @@ pub fn register_all(vm: &mut VM) {
                     }
                 }
             }
-            // Fallback for closures with captured upvalues/channels/non-sendable state:
+            // Fallback for closures with captured upvalues/channels/non-sendable state (and single-threaded WASM sandbox):
             let res = vm.call_value(func, args);
             Ok(Value::Task(Rc::new(TaskHandle::from_resolved(res))))
         }),
@@ -420,7 +440,14 @@ pub fn register_all(vm: &mut VM) {
         "exit",
         Value::new_native("exit", |_vm, args| {
             let code = args.first().and_then(|v| match v { Value::Int(i) => Some(*i as i32), _ => None }).unwrap_or(0);
-            std::process::exit(code);
+            #[cfg(target_arch = "wasm32")]
+            {
+                Err(format!("sandbox exited with status {code}"))
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                std::process::exit(code);
+            }
         }),
         true,
     );

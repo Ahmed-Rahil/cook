@@ -1,7 +1,10 @@
 use crate::value::Value;
+#[cfg(not(target_arch = "wasm32"))]
 use std::fs;
+#[cfg(not(target_arch = "wasm32"))]
 use std::path::Path;
 
+#[cfg(not(target_arch = "wasm32"))]
 fn expect_str(args: &[Value], idx: usize, fn_name: &str) -> Result<String, String> {
     match args.get(idx) {
         Some(Value::Str(s)) => Ok(s.clone()),
@@ -10,6 +13,25 @@ fn expect_str(args: &[Value], idx: usize, fn_name: &str) -> Result<String, Strin
     }
 }
 
+#[cfg(target_arch = "wasm32")]
+pub fn build_module() -> Value {
+    let fns = ["read", "write", "append", "exists", "is_file", "is_dir", "rm", "mkdir", "ls", "size", "copy", "rename", "cwd", "temp_dir"];
+    let exports = fns
+        .into_iter()
+        .map(|name| {
+            let full = format!("fs.{name}");
+            (
+                name.to_string(),
+                Value::new_native(full.clone(), move |_vm, _args| {
+                    Err(format!("{full} is disabled in the browser WASM sandbox — use the native cook CLI"))
+                }),
+            )
+        })
+        .collect();
+    Value::new_module("fs", exports)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 pub fn build_module() -> Value {
     Value::new_module(
         "fs",

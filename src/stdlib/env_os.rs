@@ -1,6 +1,44 @@
 use crate::value::Value;
+#[cfg(not(target_arch = "wasm32"))]
 use std::process::Command;
 
+#[cfg(target_arch = "wasm32")]
+pub fn build_env_module() -> Value {
+    let fns = ["get", "set", "remove", "has", "all"];
+    Value::new_module(
+        "env",
+        fns.into_iter()
+            .map(|name| {
+                let full = format!("env.{name}");
+                (
+                    name.to_string(),
+                    Value::new_native(full.clone(), move |_vm, _args| {
+                        Err(format!("{full} is disabled in the browser WASM sandbox"))
+                    }),
+                )
+            })
+            .collect(),
+    )
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn build_os_module() -> Value {
+    Value::new_module(
+        "os",
+        vec![
+            ("platform".to_string(), Value::new_native("os.platform", |_vm, _| Ok(Value::Str("wasm32".to_string())))),
+            ("arch".to_string(), Value::new_native("os.arch", |_vm, _| Ok(Value::Str("wasm32".to_string())))),
+            ("args".to_string(), Value::new_native("os.args", |_vm, _| Ok(Value::new_list(vec![])))),
+            ("exec".to_string(), Value::new_native("os.exec", |_vm, _| Err("os.exec is disabled in the browser WASM sandbox".to_string()))),
+            ("exit".to_string(), Value::new_native("os.exit", |_vm, args| {
+                let code = args.first().and_then(|v| match v { Value::Int(i) => Some(*i), _ => None }).unwrap_or(0);
+                Err(format!("sandbox exited with status {code}"))
+            })),
+        ],
+    )
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 pub fn build_env_module() -> Value {
     Value::new_module(
         "env",
@@ -51,6 +89,7 @@ pub fn build_env_module() -> Value {
     )
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn build_os_module() -> Value {
     Value::new_module(
         "os",

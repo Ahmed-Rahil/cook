@@ -14,3 +14,6 @@ Yes. Annotate variables or functions (`lowkey x: int = 5`, `cook add(a: int, b: 
 
 ### How do standalone binaries work?
 `cook build app.cook -o my-app` compiles your code to `.cooked` bytecode and appends it to the runtime binary with a 16-byte `COOKBIN!` trailer. Run `./my-app` anywhere on the same OS/arch without needing `cook` installed.
+
+### Is the browser Playground real or a JS transpiler?
+It is the **real Rust `cook` compiler, checker, formatter, disassembler, and stack VM** compiled to WebAssembly (`cook.wasm`, ~695 KB gzipped) with zero external crates, zero `eval` / `new Function`, WebCrypto entropy, and an uncatchable 10M-op step limit (`E309`). OS-bound APIs (`fs`, `env`, `os.exec`, `http.serve`, OS threads) are cleanly disabled in the browser sandbox.

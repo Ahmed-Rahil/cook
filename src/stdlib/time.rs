@@ -1,4 +1,5 @@
 use crate::value::Value;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Convert Unix seconds to ISO-8601 UTC string (Howard Hinnant civil-from-days algorithm).
@@ -37,6 +38,20 @@ pub fn format_duration(ms: f64) -> String {
     }
 }
 
+fn current_ms() -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    {
+        crate::wasm::now_ms()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs_f64() * 1000.0)
+            .unwrap_or(0.0)
+    }
+}
+
 pub fn build_module() -> Value {
     Value::new_module(
         "time",
@@ -44,31 +59,30 @@ pub fn build_module() -> Value {
             (
                 "now".to_string(),
                 Value::new_native("time.now", |_vm, _args| {
-                    let s = SystemTime::now()
-                        .duration_since(UNIX_EPOCH)
-                        .map(|d| d.as_secs_f64())
-                        .unwrap_or(0.0);
-                    Ok(Value::Float(s))
+                    Ok(Value::Float(current_ms() / 1000.0))
                 }),
             ),
             (
                 "now_ms".to_string(),
                 Value::new_native("time.now_ms", |_vm, _args| {
-                    let ms = SystemTime::now()
-                        .duration_since(UNIX_EPOCH)
-                        .map(|d| d.as_millis() as i64)
-                        .unwrap_or(0);
-                    Ok(Value::Int(ms))
+                    Ok(Value::Int(current_ms() as i64))
                 }),
             ),
             (
                 "now_ns".to_string(),
                 Value::new_native("time.now_ns", |_vm, _args| {
-                    let ns = SystemTime::now()
-                        .duration_since(UNIX_EPOCH)
-                        .map(|d| d.as_nanos() as i64)
-                        .unwrap_or(0);
-                    Ok(Value::Int(ns))
+                    #[cfg(target_arch = "wasm32")]
+                    {
+                        Ok(Value::Int((crate::wasm::now_ms() * 1_000_000.0) as i64))
+                    }
+                    #[cfg(not(target_arch = "wasm32"))]
+                    {
+                        let ns = SystemTime::now()
+                            .duration_since(UNIX_EPOCH)
+                            .map(|d| d.as_nanos() as i64)
+                            .unwrap_or(0);
+                        Ok(Value::Int(ns))
+                    }
                 }),
             ),
             (
@@ -79,8 +93,10 @@ pub fn build_module() -> Value {
                         let ms = ((v - v.floor()) * 1000.0).round() as u32;
                         (s, ms)
                     } else {
-                        let d = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
-                        (d.as_secs() as i64, d.subsec_millis())
+                        let ms_total = current_ms();
+                        let s = (ms_total / 1000.0).floor() as i64;
+                        let ms = (ms_total % 1000.0).max(0.0) as u32;
+                        (s, ms)
                     };
                     Ok(Value::Str(unix_to_iso(secs, millis)))
                 }),
@@ -88,18 +104,37 @@ pub fn build_module() -> Value {
             (
                 "sleep".to_string(),
                 Value::new_native("time.sleep", |_vm, args| {
-                    let ms = args.first().and_then(|v| v.as_f64()).unwrap_or(0.0).max(0.0);
-                    std::thread::sleep(Duration::from_secs_f64(ms / 1000.0));
-                    Ok(Value::Ghost)
+                    #[cfg(target_arch = "wasm32")]
+                    {
+                        let _ = args;
+                        Err("time.sleep is disabled in the browser WASM sandbox (blocking the UI thread is disallowed)".to_string())
+                    }
+                    #[cfg(not(target_arch = "wasm32"))]
+                    {
+                        let ms = args.first().and_then(|v| v.as_f64()).unwrap_or(0.0).max(0.0);
+                        std::thread::sleep(Duration::from_secs_f64(ms / 1000.0));
+                        Ok(Value::Ghost)
+                    }
                 }),
             ),
             (
                 "measure".to_string(),
                 Value::new_native("time.measure", |vm, args| {
                     let func = args.into_iter().next().ok_or("time.measure: expected function")?;
-                    let start = Instant::now();
-                    let result = vm.call_value(func, Vec::new())?;
-                    let ms = start.elapsed().as_secs_f64() * 1000.0;
+                    #[cfg(target_arch = "wasm32")]
+                    let (result, ms) = {
+                        let start = crate::wasm::now_ms();
+                        let r = vm.call_value(func, Vec::new())?;
+                        let elapsed = (crate::wasm::now_ms() - start).max(0.0);
+                        (r, elapsed)
+                    };
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let (result, ms) = {
+                        let start = Instant::now();
+                        let r = vm.call_value(func, Vec::new())?;
+                        let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+                        (r, elapsed)
+                    };
                     Ok(Value::new_map(vec![
                         ("ms".to_string(), Value::Float(ms)),
                         ("formatted".to_string(), Value::Str(format_duration(ms))),

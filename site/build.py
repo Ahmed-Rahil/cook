@@ -446,7 +446,7 @@ def build_download_page():
 
 def build_playground_page():
     root = "../"
-    out = f'''{render_head("Playground", "Try the cook programming language directly in your browser with presets, live execution, roasted E201 diagnostics, and shareable snippet links.", root)}
+    out = f'''{render_head("Playground", "Run the real cook Rust compiler and bytecode VM compiled to WebAssembly directly in your browser — with eval, check, fmt, bytecode disassembly, and a 10M-op sandbox.", root)}
 <body>
 {render_navbar(root, "playground")}
   <main id="main-content" class="pg-shell">
@@ -456,10 +456,15 @@ def build_playground_page():
         <button type="button" class="pg-preset" data-preset="fizzbuzz">FizzBuzz (clock)</button>
         <button type="button" class="pg-preset" data-preset="pipeline">Pipelines</button>
         <button type="button" class="pg-preset" data-preset="blueprint">Blueprint Roast</button>
+        <button type="button" class="pg-preset" data-preset="stdlib">Stdlib (Crypto/Regex)</button>
         <button type="button" class="pg-preset" data-preset="bug">Bug Roast (E201)</button>
+        <button type="button" class="pg-preset" data-preset="loop">Loop Guard (E309)</button>
       </div>
-      <div style="display:flex;gap:0.45rem;align-items:center;">
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-share">Share Link</button>
+      <div style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-check">Check</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-fmt">Format</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-dis">Bytecode</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-share">Share</button>
         <button type="button" class="btn btn-primary btn-sm" id="btn-run">Run &#9654;</button>
       </div>
     </div>
@@ -474,15 +479,15 @@ def build_playground_page():
       </div>
       <div class="pg-output-wrap">
         <div class="pg-pane-head">
-          <span>Output</span>
-          <span id="pg-status">Ready</span>
+          <span id="pg-pane-label">Output · Rust VM (WASM Sandbox)</span>
+          <span id="pg-status">Loading cook.wasm&hellip;</span>
         </div>
-        <pre id="pg-output" class="pg-output" aria-live="polite"></pre>
+        <pre id="pg-output" class="pg-output" aria-live="polite">Initializing real cook WebAssembly bytecode VM&hellip;</pre>
       </div>
     </div>
 
     <div class="pg-footer-note">
-      Browser sandbox runs core <code>cook</code> syntax locally. For all 12 native stdlib modules (<code>http.serve</code>, <code>fs</code>, <code>crypto</code>, <code>regex</code>), OS threads, and <code>cook build</code> standalone executables, <a href="../download/index.html">download the native CLI</a>.
+      Running the <strong>real Rust <code>cook</code> compiler, checker, formatter, disassembler, and stack VM</strong> compiled to WebAssembly (<code>cook.wasm</code>) with zero <code>eval</code> / JS transpilation and a 10M-op step limit. OS-bound APIs (<code>fs</code>, <code>env</code>, <code>os.exec</code>, <code>http.serve</code>, OS threads) are sandboxed here — <a href="../download/index.html">download the native CLI</a> for full system access.
     </div>
   </main>
 {render_footer(root)}
@@ -503,9 +508,9 @@ bet(aura == 100, "math ain't mathing")`,
 spin n in 1..=16 {{
     lowkey out = clock [n % 3 == 0, n % 5 == 0] {{
         era [nocap, nocap] => "FizzBuzz (ate!)",
-        era [nocap, cap] => "Fizz",
-        era [cap, nocap] => "Buzz",
-        whatever => str(n)
+        era [nocap, cap]   => "Fizz",
+        era [cap, nocap]   => "Buzz",
+        whatever           => str(n),
     }}
     yap(out)
 }}`,
@@ -537,23 +542,73 @@ spin c in roster {{
         yap("  vibe checked.")
     }}
 }}`,
-      bug: `// Intentional typo to showcase E201 Levenshtein roast!
+      stdlib: `// Real pure-Rust stdlib modules executing inside WASM!
+yoink {{ sha256, uuid }} from "crypto"
+yoink "json"
+yoink "regex"
+yoink "time"
+
+deadass payload = {{
+    id: uuid(),
+    hash: sha256("cook").slice(0, 16),
+    at: time.iso(),
+    mentions: regex.find_all("@\\\\\\\\w+", "shoutout @kai and @chef"),
+}}
+yap(json.pretty(payload))`,
+      bug: `// Intentional typo to showcase E301 Levenshtein roast from the real VM!
 lowkey score = 42
-yap(scroe)`
+yap(scroe)`,
+      loop: `// Real WASM sandbox step-budget test (cannot freeze your tab!)
+lowkey n = 0
+grind nocap {{
+    n += 1
+}}`
     }};
 
     const editor = document.getElementById("pg-editor");
     const output = document.getElementById("pg-output");
     const statusEl = document.getElementById("pg-status");
+    const paneLabel = document.getElementById("pg-pane-label");
     const presetBtns = document.querySelectorAll(".pg-preset");
 
-    function runNow() {{
-      const t0 = performance.now();
-      const res = window.runCookPlayground(editor.value);
-      const ms = (performance.now() - t0).toFixed(2);
-      output.textContent = res.output;
-      output.classList.toggle("is-error", !res.ok);
-      statusEl.textContent = res.ok ? `OK (${{ms}}ms)` : `Error (${{ms}}ms)`;
+    async function runMode(mode) {{
+      const labels = {{
+        eval: "Output · Rust VM (WASM Sandbox)",
+        check: "Static Check · cook check (WASM)",
+        dis: "Bytecode Disassembly · cook dis (WASM)",
+        fmt: "Formatter · cook fmt (WASM)",
+      }};
+      paneLabel.textContent = labels[mode] || labels.eval;
+      statusEl.textContent = "Running…";
+
+      const res = await window.runCookWasm(editor.value, mode);
+      const ms = (res.time_ms || 0).toFixed(2);
+      const bc = res.bytecode_bytes ? ` · ${{res.bytecode_bytes}} B bytecode` : "";
+
+      if (mode === "fmt") {{
+        if (res.ok) {{
+          editor.value = res.output;
+          output.textContent = "formatted playground.cook — clean plating, zero L's.";
+          output.classList.remove("is-error");
+          statusEl.textContent = `Formatted (${{ms}}ms)`;
+        }} else {{
+          output.textContent = res.error || "formatting failed";
+          output.classList.add("is-error");
+          statusEl.textContent = `Error (${{ms}}ms)`;
+        }}
+        return;
+      }}
+
+      if (res.ok) {{
+        output.textContent = res.output || "(finished with no output — zero L's)";
+        output.classList.remove("is-error");
+        statusEl.textContent = `OK (${{ms}}ms${{bc}})`;
+      }} else {{
+        const prior = res.output ? (res.output.endsWith("\\n") ? res.output : res.output + "\\n") : "";
+        output.textContent = prior + (res.error || "unknown error");
+        output.classList.add("is-error");
+        statusEl.textContent = `Error (${{ms}}ms${{bc}})`;
+      }}
     }}
 
     presetBtns.forEach(btn => {{
@@ -561,15 +616,19 @@ yap(scroe)`
         presetBtns.forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         editor.value = PRESETS[btn.dataset.preset] || "";
-        runNow();
+        runMode("eval");
       }});
     }});
 
-    document.getElementById("btn-run").addEventListener("click", runNow);
+    document.getElementById("btn-run").addEventListener("click", () => runMode("eval"));
+    document.getElementById("btn-check").addEventListener("click", () => runMode("check"));
+    document.getElementById("btn-fmt").addEventListener("click", () => runMode("fmt"));
+    document.getElementById("btn-dis").addEventListener("click", () => runMode("dis"));
+
     editor.addEventListener("keydown", e => {{
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {{
         e.preventDefault();
-        runNow();
+        runMode("eval");
       }}
     }});
 
@@ -587,7 +646,14 @@ yap(scroe)`
     }} else {{
       editor.value = PRESETS.hello;
     }}
-    runNow();
+
+    window.cookWasmReady
+      .then(() => runMode("eval"))
+      .catch(err => {{
+        output.textContent = `cooked[WASM]: failed to load cook.wasm (${{err?.message || err}})`;
+        output.classList.add("is-error");
+        statusEl.textContent = "Load failed";
+      }});
   </script>
 </body>
 </html>'''

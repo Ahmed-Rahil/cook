@@ -101,7 +101,7 @@
 <p>Yes — optionally. Annotate bindings and signatures (<code>lowkey x: int = 5</code>, <code>cook add(a: int, b: int) -&gt; int</code>) and check them with <code>cook check .</code> or <code>cook --strict app.cook</code>.</p>
 
 <h2 id="browser-vs-cli">How does the browser Playground differ from the CLI? <a class="anchor" href="#browser-vs-cli">#</a></h2>
-<p>The <a href="../playground/index.html">browser Playground</a> executes core <code>cook</code> syntax locally in JavaScript for zero-install sharing. The native Rust CLI runs the full bytecode VM, all 12 stdlib modules, OS threads, and <code>cook build</code> standalone binaries.</p>
+<p>The <a href="../playground/index.html">browser Playground</a> runs the <strong>real Rust <code>cook</code> compiler, checker, formatter, disassembler, and bytecode VM</strong> compiled to WebAssembly (<code>cook.wasm</code>) with zero JS transpilation and a 10M-op step limit. OS-bound APIs (<code>fs</code>, <code>env</code>, <code>os.exec</code>, <code>http.serve</code>, and OS threads) are sandboxed in the browser — use the native CLI for full system access and <code>cook build</code> standalone binaries.</p>
 
         <nav class="doc-pager" aria-label="Page pagination"><a href="../docs/editor.html" class="pager-link prev"><span class="pager-label">&larr; Previous</span><span class="pager-title">VS Code &amp; Tooling</span></a></nav>
       </article>

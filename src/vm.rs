@@ -7,7 +7,9 @@ use crate::value::{
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
-use std::path::{Path, PathBuf};
+#[cfg(not(target_arch = "wasm32"))]
+use std::path::Path;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 const MAX_FRAMES: usize = 512;
@@ -94,6 +96,7 @@ pub struct VM {
     pub active_imports: HashSet<String>,
     pub exports: Vec<(String, Value)>,
     pub script_args: Vec<String>,
+    pub max_steps: Option<u64>,
 
     global_index: HashMap<String, usize>,
     frames: Vec<CallFrame>,
@@ -102,6 +105,7 @@ pub struct VM {
     handlers: Vec<ExceptionHandler>,
     pending_error: Option<Value>,
     source_file: Option<SourceFile>,
+    steps: u64,
 }
 
 impl Default for VM {
@@ -112,6 +116,9 @@ impl Default for VM {
 
 impl VM {
     pub fn new() -> Self {
+        #[cfg(target_arch = "wasm32")]
+        let base_dir = PathBuf::from(".");
+        #[cfg(not(target_arch = "wasm32"))]
         let base_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
         let mut vm = Self {
             globals: Vec::new(),
@@ -122,6 +129,7 @@ impl VM {
             active_imports: HashSet::new(),
             exports: Vec::new(),
             script_args: Vec::new(),
+            max_steps: None,
             global_index: HashMap::new(),
             frames: Vec::new(),
             stack: Vec::with_capacity(256),
@@ -129,6 +137,7 @@ impl VM {
             handlers: Vec::new(),
             pending_error: None,
             source_file: None,
+            steps: 0,
         };
         crate::stdlib::register_all(&mut vm);
         vm
@@ -316,6 +325,15 @@ impl VM {
             return Ok(builtin);
         }
 
+        #[cfg(target_arch = "wasm32")]
+        {
+            return Err(format!(
+                "cannot import `{spec}` in the browser WASM sandbox (only built-in stdlib modules are available here)"
+            ));
+        }
+
+        #[cfg(not(target_arch = "wasm32"))]
+        {
         // 2. Resolve filesystem path.
         let resolved = self
             .resolve_module_path(spec)
@@ -375,6 +393,7 @@ impl VM {
             }
             Err(diag) => Err(diag.render_plain(Some(&source))),
         }
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -392,6 +411,7 @@ impl VM {
         self.globals.iter().position(|(k, _, _)| k == name)
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn resolve_module_path(&self, spec: &str) -> Option<PathBuf> {
         let base = &self.base_dir;
 
@@ -1003,6 +1023,33 @@ impl VM {
         loop {
             if self.frames.len() <= stop_depth {
                 return Ok(Value::Ghost);
+            }
+
+            if let Some(limit) = self.max_steps {
+                self.steps += 1;
+                if self.steps > limit {
+                    let frame = &self.frames[self.frames.len() - 1];
+                    let line = frame.current_line();
+                    let file = frame.source_name.clone();
+                    let diag = Diagnostic::error(
+                        "E309",
+                        format!("execution step limit reached ({limit} ops) — sandbox stopped this loop"),
+                        Span::new(0, 0, line, 1),
+                        file,
+                    )
+                    .with_hint("check for an infinite loop (`grind nocap {}`) or run locally in the native `cook` CLI")
+                    .with_stack(self.format_stack());
+                    let value = Value::Error {
+                        kind: "SandboxLimitError".to_string(),
+                        message: diag.message.clone(),
+                        stack: diag.stack.clone(),
+                    };
+                    return Err(VmError {
+                        code: "E309",
+                        value,
+                        diagnostic: diag,
+                    });
+                }
             }
 
             let step = self.step_op(stop_depth);
