@@ -104,7 +104,8 @@ impl<'a> Lexer<'a> {
                     }
                 }
                 '0'..='9' => {
-                    tokens.push(self.read_number()?);
+                    let tok = self.read_number(&mut tokens)?;
+                    tokens.push(tok);
                 }
                 c if c.is_alphabetic() || c == '_' => {
                     tokens.push(self.read_ident());
@@ -461,7 +462,7 @@ impl<'a> Lexer<'a> {
         })
     }
 
-    fn read_number(&mut self) -> Result<Token, Diagnostic> {
+    fn read_number(&mut self, tokens: &mut Vec<Token>) -> Result<Token, Diagnostic> {
         let (start_pos, start_line, start_col) = self.cursor();
 
         if self.peek() == Some('0') {
@@ -469,12 +470,19 @@ impl<'a> Lexer<'a> {
                 Some('x' | 'X') => {
                     self.advance();
                     self.advance();
-                    return self.read_radix_int(16, "hex", start_pos, start_line, start_col);
+                    return self.read_radix_int(16, "hex", start_pos, start_line, start_col, tokens);
                 }
                 Some('b' | 'B') => {
                     self.advance();
                     self.advance();
-                    return self.read_radix_int(2, "binary", start_pos, start_line, start_col);
+                    return self.read_radix_int(
+                        2,
+                        "binary",
+                        start_pos,
+                        start_line,
+                        start_col,
+                        tokens,
+                    );
                 }
                 _ => {}
             }
@@ -554,17 +562,60 @@ impl<'a> Lexer<'a> {
             })?;
             Ok(Token::new(TokenKind::Float(val), span))
         } else {
-            let val = buf.parse::<i64>().map_err(|_| {
-                Diagnostic::error(
+            match buf.parse::<i64>() {
+                Ok(val) => Ok(Token::new(TokenKind::Int(val), span)),
+                Err(_)
+                    if buf.parse::<u64>() == Ok(1u64 << 63)
+                        && Self::can_fold_neg_i64_min(tokens, start_pos) =>
+                {
+                    let minus_tok = tokens.pop().expect("checked last token is Minus");
+                    Ok(Token::new(
+                        TokenKind::Int(i64::MIN),
+                        minus_tok.span.merge(span),
+                    ))
+                }
+                Err(_) => Err(Diagnostic::error(
                     "E006",
                     format!("integer literal `{buf}` overflows 64-bit signed int"),
                     span,
                     &self.source.name,
                 )
-                .with_hint("integers max out at `9_223_372_036_854_775_807` — try a float instead")
-            })?;
-            Ok(Token::new(TokenKind::Int(val), span))
+                .with_hint(
+                    "integers max out at `9_223_372_036_854_775_807` (min `-9_223_372_036_854_775_808`) — try a float instead",
+                )),
+            }
         }
+    }
+
+    fn can_fold_neg_i64_min(tokens: &[Token], num_start: usize) -> bool {
+        let Some(last) = tokens.last() else {
+            return false;
+        };
+        if last.kind != TokenKind::Minus || last.span.end != num_start {
+            return false;
+        }
+        match tokens.len().checked_sub(2).and_then(|i| tokens.get(i)) {
+            None => true,
+            Some(prev) => !Self::can_end_expr(&prev.kind),
+        }
+    }
+
+    fn can_end_expr(kind: &TokenKind) -> bool {
+        matches!(
+            kind,
+            TokenKind::Int(_)
+                | TokenKind::Float(_)
+                | TokenKind::Str(_)
+                | TokenKind::InterpEnd(_)
+                | TokenKind::Ident(_)
+                | TokenKind::Nocap
+                | TokenKind::Cap
+                | TokenKind::Ghost
+                | TokenKind::Me
+                | TokenKind::RParen
+                | TokenKind::RBracket
+                | TokenKind::RBrace
+        )
     }
 
     fn read_radix_int(
@@ -574,6 +625,7 @@ impl<'a> Lexer<'a> {
         start_pos: usize,
         start_line: usize,
         start_col: usize,
+        tokens: &mut Vec<Token>,
     ) -> Result<Token, Diagnostic> {
         let mut digits = String::new();
         while let Some(ch) = self.peek() {
@@ -627,16 +679,26 @@ impl<'a> Lexer<'a> {
             .with_hint(hint));
         }
 
-        let val = i64::from_str_radix(&digits, radix).map_err(|_| {
-            Diagnostic::error(
+        match i64::from_str_radix(&digits, radix) {
+            Ok(val) => Ok(Token::new(TokenKind::Int(val), span)),
+            Err(_)
+                if u64::from_str_radix(&digits, radix) == Ok(1u64 << 63)
+                    && Self::can_fold_neg_i64_min(tokens, start_pos) =>
+            {
+                let minus_tok = tokens.pop().expect("checked last token is Minus");
+                Ok(Token::new(
+                    TokenKind::Int(i64::MIN),
+                    minus_tok.span.merge(span),
+                ))
+            }
+            Err(_) => Err(Diagnostic::error(
                 "E006",
                 format!("{label} integer literal overflows 64-bit signed int"),
                 span,
                 &self.source.name,
             )
-            .with_hint("keep integer literals within signed 64-bit range")
-        })?;
-        Ok(Token::new(TokenKind::Int(val), span))
+            .with_hint("keep integer literals within signed 64-bit range")),
+        }
     }
 
     fn read_ident(&mut self) -> Token {
@@ -855,14 +917,14 @@ mod tests {
 
     #[test]
     fn numbers_and_ranges() {
-        let k = kinds("1_000_000 0xFF 0b1010 3.14 1e10 2.5e-3 0..10 1..=5 1.abs()");
+        let k = kinds("1_000_000 0xFF 0b1010 3.25 1e10 2.5e-3 0..10 1..=5 1.abs()");
         assert_eq!(
             k,
             vec![
                 TokenKind::Int(1_000_000),
                 TokenKind::Int(0xFF),
                 TokenKind::Int(0b1010),
-                TokenKind::Float(3.14),
+                TokenKind::Float(3.25),
                 TokenKind::Float(1e10),
                 TokenKind::Float(2.5e-3),
                 TokenKind::Int(0),
@@ -1070,5 +1132,43 @@ line 2""" "" """""""#);
         assert_eq!(lex("a & b").unwrap_err().code, "E008");
         assert_eq!(lex("@").unwrap_err().code, "E009");
         assert_eq!(lex("# comment").unwrap_err().code, "E009");
+    }
+
+    #[test]
+    fn i64_min_literal() {
+        assert_eq!(
+            kinds("-9223372036854775808"),
+            vec![TokenKind::Int(i64::MIN), TokenKind::Eof]
+        );
+        assert_eq!(
+            kinds("lowkey x = -9_223_372_036_854_775_808"),
+            vec![
+                TokenKind::Lowkey,
+                TokenKind::Ident("x".into()),
+                TokenKind::Eq,
+                TokenKind::Int(i64::MIN),
+                TokenKind::Eof,
+            ]
+        );
+        assert_eq!(
+            kinds("-0x8000000000000000"),
+            vec![TokenKind::Int(i64::MIN), TokenKind::Eof]
+        );
+        assert_eq!(
+            kinds("1 - -9223372036854775808"),
+            vec![
+                TokenKind::Int(1),
+                TokenKind::Minus,
+                TokenKind::Int(i64::MIN),
+                TokenKind::Eof,
+            ]
+        );
+        // Binary subtraction and positive overflow must still fail with E006.
+        assert_eq!(lex("9223372036854775808").unwrap_err().code, "E006");
+        assert_eq!(lex("-9223372036854775809").unwrap_err().code, "E006");
+        assert_eq!(lex("1 - 9223372036854775808").unwrap_err().code, "E006");
+        assert_eq!(lex("1-9223372036854775808").unwrap_err().code, "E006");
+        assert_eq!(lex("a-9223372036854775808").unwrap_err().code, "E006");
+        assert_eq!(lex("0x8000000000000000").unwrap_err().code, "E006");
     }
 }

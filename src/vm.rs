@@ -268,17 +268,26 @@ impl VM {
     }
 
     pub fn call_value(&mut self, callee: Value, args: Vec<Value>) -> Result<Value, String> {
+        self.call_value_inner(callee, args, false)
+    }
+
+    fn call_value_inner(
+        &mut self,
+        callee: Value,
+        args: Vec<Value>,
+        implicit_me: bool,
+    ) -> Result<Value, String> {
         match callee {
             Value::NativeFn(native) => (native.func)(self, args),
             Value::BoundMethod { receiver, method } => {
                 let mut full_args = Vec::with_capacity(args.len() + 1);
                 full_args.push(*receiver);
                 full_args.extend(args);
-                self.call_value(*method, full_args)
+                self.call_value_inner(*method, full_args, true)
             }
             Value::Closure(closure) => {
                 let prepared = self
-                    .prepare_closure_args(&closure, args)
+                    .prepare_closure_args(&closure, args, implicit_me)
                     .map_err(|e| self.error_message(&e.value))?;
                 if closure.proto.is_async {
                     let res = self.exec_closure_sync(closure, prepared);
@@ -315,7 +324,7 @@ impl VM {
                     let mut full_args = Vec::with_capacity(args.len() + 1);
                     full_args.push(obj.clone());
                     full_args.extend(args);
-                    self.call_value(m, full_args)
+                    self.call_value_inner(m, full_args, true)
                 } else {
                     Err(format!(
                         "blueprint `{bp_name}` has no method `{name}`"
@@ -358,6 +367,11 @@ impl VM {
     }
 
     pub fn load_module(&mut self, spec: &str) -> Result<Value, String> {
+        self.load_module_vm(spec)
+            .map_err(|e| e.diagnostic.message)
+    }
+
+    fn load_module_vm(&mut self, spec: &str) -> Result<Value, VmError> {
         // 1. Check built-in stdlib modules first.
         if let Some(builtin) = crate::stdlib::get_builtin_module(spec) {
             return Ok(builtin);
@@ -365,72 +379,119 @@ impl VM {
 
         #[cfg(target_arch = "wasm32")]
         {
-            return Err(format!(
-                "cannot import `{spec}` in the browser WASM sandbox (only built-in stdlib modules are available here)"
+            return Err(self.make_vm_error(
+                "E308",
+                "ImportError",
+                format!(
+                    "cannot import `{spec}` in the browser WASM sandbox (only built-in stdlib modules are available here)"
+                ),
+                None,
             ));
         }
 
         #[cfg(not(target_arch = "wasm32"))]
         {
-        // 2. Resolve filesystem path.
-        let resolved = self
-            .resolve_module_path(spec)
-            .ok_or_else(|| format!("cannot find module `{spec}`"))?;
+            // 2. Resolve filesystem path.
+            let resolved = self.resolve_module_path(spec).ok_or_else(|| {
+                self.make_vm_error(
+                    "E308",
+                    "ImportError",
+                    format!("cannot find module `{spec}`"),
+                    None,
+                )
+            })?;
 
-        let canonical = std::fs::canonicalize(&resolved).unwrap_or_else(|_| resolved.clone());
-        let cache_key = canonical.to_string_lossy().to_string();
+            let canonical = std::fs::canonicalize(&resolved).unwrap_or_else(|_| resolved.clone());
+            let cache_key = canonical.to_string_lossy().to_string();
 
-        // 3. Return cached module if already loaded.
-        if let Some(cached) = self.module_cache.get(&cache_key) {
-            return Ok(cached.clone());
-        }
-
-        // 4. Guard against circular imports.
-        if self.active_imports.contains(&cache_key) {
-            return Err(format!("circular import detected for `{spec}`"));
-        }
-
-        // 5. Read, lex, parse, compile.
-        let src = std::fs::read_to_string(&resolved)
-            .map_err(|e| format!("failed to read module `{spec}` ({}): {e}", resolved.display()))?;
-        let source = SourceFile::new(cache_key.clone(), src);
-        let tokens = crate::lexer::tokenize(&source).map_err(|d| d.render_plain(Some(&source)))?;
-        let program =
-            crate::parser::parse(&source, tokens).map_err(|d| d.render_plain(Some(&source)))?;
-        let chunk =
-            crate::compiler::compile(&source, &program).map_err(|d| d.render_plain(Some(&source)))?;
-
-        // 6. Execute module while tracking active_imports and saving caller context.
-        self.active_imports.insert(cache_key.clone());
-        let saved_base_dir = self.base_dir.clone();
-        let saved_source = self.source_file.clone();
-        let saved_exports = std::mem::take(&mut self.exports);
-
-        if let Some(parent) = canonical.parent() {
-            self.base_dir = parent.to_path_buf();
-        }
-        self.source_file = Some(source.clone());
-
-        let run_res = self.run_chunk(chunk);
-
-        let module_exports = std::mem::replace(&mut self.exports, saved_exports);
-        self.base_dir = saved_base_dir;
-        self.source_file = saved_source;
-        self.active_imports.remove(&cache_key);
-
-        match run_res {
-            Ok(_) => {
-                let mod_name = resolved
-                    .file_stem()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or(spec)
-                    .to_string();
-                let module_val = Value::new_module(mod_name, module_exports);
-                self.module_cache.insert(cache_key, module_val.clone());
-                Ok(module_val)
+            // 3. Return cached module if already loaded.
+            if let Some(cached) = self.module_cache.get(&cache_key) {
+                return Ok(cached.clone());
             }
-            Err(diag) => Err(diag.render_plain(Some(&source))),
-        }
+
+            // 4. Guard against circular imports.
+            if self.active_imports.contains(&cache_key) {
+                return Err(self.make_vm_error(
+                    "E308",
+                    "ImportError",
+                    format!("circular import detected for `{spec}`"),
+                    None,
+                ));
+            }
+
+            // 5. Read, lex, parse, compile.
+            let src = std::fs::read_to_string(&resolved).map_err(|e| {
+                self.make_vm_error(
+                    "E308",
+                    "ImportError",
+                    format!("failed to read module `{spec}` ({}): {e}", resolved.display()),
+                    None,
+                )
+            })?;
+            let source = SourceFile::new(cache_key.clone(), src);
+            let wrap_compile_diag = |vm: &VM, diag: Diagnostic| VmError {
+                code: diag.code,
+                value: Value::Error {
+                    kind: "ImportError".to_string(),
+                    message: diag.message.clone(),
+                    stack: vm.format_stack(),
+                },
+                diagnostic: diag,
+            };
+            let tokens = crate::lexer::tokenize(&source)
+                .map_err(|d| wrap_compile_diag(self, d))?;
+            let program = crate::parser::parse(&source, tokens)
+                .map_err(|d| wrap_compile_diag(self, d))?;
+            let chunk = crate::compiler::compile(&source, &program)
+                .map_err(|d| wrap_compile_diag(self, d))?;
+
+            // 6. Execute module while tracking active_imports and saving caller context.
+            self.active_imports.insert(cache_key.clone());
+            let saved_base_dir = self.base_dir.clone();
+            let saved_source = self.source_file.clone();
+            let saved_exports = std::mem::take(&mut self.exports);
+
+            if let Some(parent) = canonical.parent() {
+                self.base_dir = parent.to_path_buf();
+            }
+            self.source_file = Some(source.clone());
+
+            let run_res = self.run_chunk(chunk);
+
+            let module_exports = std::mem::replace(&mut self.exports, saved_exports);
+            self.base_dir = saved_base_dir;
+            self.source_file = saved_source;
+            self.active_imports.remove(&cache_key);
+
+            match run_res {
+                Ok(_) => {
+                    let mod_name = resolved
+                        .file_stem()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or(spec)
+                        .to_string();
+                    let module_val = Value::new_module(mod_name, module_exports);
+                    self.module_cache.insert(cache_key, module_val.clone());
+                    Ok(module_val)
+                }
+                Err(diag) => {
+                    let kind = if diag.code == "E308" {
+                        "ImportError"
+                    } else {
+                        "CrashoutError"
+                    };
+                    let value = Value::Error {
+                        kind: kind.to_string(),
+                        message: diag.message.clone(),
+                        stack: diag.stack.clone(),
+                    };
+                    Err(VmError {
+                        code: diag.code,
+                        value,
+                        diagnostic: diag,
+                    })
+                }
+            }
         }
     }
 
@@ -632,8 +693,10 @@ impl VM {
         &self,
         closure: &Closure,
         mut args: Vec<Value>,
+        implicit_me: bool,
     ) -> Result<Vec<Value>, VmError> {
         let proto = &closure.proto;
+        let offset = usize::from(implicit_me);
         if proto.has_rest {
             if args.len() < proto.required_arity {
                 return Err(self.make_vm_error(
@@ -642,8 +705,8 @@ impl VM {
                     format!(
                         "`{}` expects at least {} arg(s), got {}",
                         proto.name,
-                        proto.required_arity,
-                        args.len()
+                        proto.required_arity.saturating_sub(offset),
+                        args.len().saturating_sub(offset)
                     ),
                     None,
                 ));
@@ -670,8 +733,8 @@ impl VM {
                     format!(
                         "`{}` expects at least {} arg(s), got {}",
                         proto.name,
-                        proto.required_arity,
-                        args.len()
+                        proto.required_arity.saturating_sub(offset),
+                        args.len().saturating_sub(offset)
                     ),
                     None,
                 ));
@@ -683,8 +746,8 @@ impl VM {
                     format!(
                         "`{}` expects at most {} arg(s), got {}",
                         proto.name,
-                        proto.arity,
-                        args.len()
+                        proto.arity.saturating_sub(offset),
+                        args.len().saturating_sub(offset)
                     ),
                     None,
                 ));
@@ -750,17 +813,35 @@ impl VM {
             let mut full_args = Vec::with_capacity(args.len() + 1);
             full_args.push(instance.clone());
             full_args.extend(args);
-            self.call_value(init, full_args)
-                .map_err(|msg| self.make_vm_error("E306", "CrashoutError", msg, None))?;
+            match init {
+                Value::Closure(closure) => {
+                    let prepared = self.prepare_closure_args(&closure, full_args, true)?;
+                    self.exec_closure_sync(closure, prepared)
+                        .map_err(|msg| self.make_vm_error("E306", "CrashoutError", msg, None))?;
+                }
+                other => {
+                    self.call_value_inner(other, full_args, true)
+                        .map_err(|msg| self.make_vm_error("E306", "CrashoutError", msg, None))?;
+                }
+            }
         }
 
         Ok(instance)
     }
 
     fn invoke_in_loop(&mut self, callee: Value, args: Vec<Value>) -> Result<InvokeResult, VmError> {
+        self.invoke_in_loop_inner(callee, args, false)
+    }
+
+    fn invoke_in_loop_inner(
+        &mut self,
+        callee: Value,
+        args: Vec<Value>,
+        implicit_me: bool,
+    ) -> Result<InvokeResult, VmError> {
         match callee {
             Value::Closure(closure) => {
-                let prepared = self.prepare_closure_args(&closure, args)?;
+                let prepared = self.prepare_closure_args(&closure, args, implicit_me)?;
                 if closure.proto.is_async {
                     let res = self.exec_closure_sync(closure, prepared);
                     Ok(InvokeResult::Value(Value::Task(Rc::new(
@@ -796,7 +877,7 @@ impl VM {
                 let mut full_args = Vec::with_capacity(args.len() + 1);
                 full_args.push(*receiver);
                 full_args.extend(args);
-                self.invoke_in_loop(*method, full_args)
+                self.invoke_in_loop_inner(*method, full_args, true)
             }
             Value::NativeFn(native) => {
                 let res = (native.func)(self, args)
@@ -834,7 +915,7 @@ impl VM {
                     let mut full_args = Vec::with_capacity(args.len() + 1);
                     full_args.push(receiver);
                     full_args.extend(args);
-                    self.invoke_in_loop(m, full_args)
+                    self.invoke_in_loop_inner(m, full_args, true)
                 } else {
                     Err(self.make_vm_error(
                         "E305",
@@ -2191,9 +2272,7 @@ impl VM {
             OpCode::ImportModule => {
                 let source_idx = self.read_u16()?;
                 let source = self.read_const_str(source_idx)?;
-                let mod_val = self
-                    .load_module(&source)
-                    .map_err(|msg| self.make_vm_error("E308", "ImportError", msg, None))?;
+                let mod_val = self.load_module_vm(&source)?;
                 self.stack.push(mod_val);
             }
             OpCode::ExportValue => {

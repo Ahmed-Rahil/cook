@@ -2,7 +2,7 @@
 //! inside a true WASM linear-memory sandbox (no `eval`, no `new Function`, no JS transpiler).
 
 use crate::checker::check_program;
-use crate::formatter::format_program;
+use crate::formatter::format_source;
 use crate::lexer::tokenize;
 use crate::parser::parse;
 use crate::span::SourceFile;
@@ -202,7 +202,7 @@ pub extern "C" fn cook_fmt(ptr: *const u8, len: usize) -> u64 {
             ]);
         }
     };
-    let formatted = format_program(&program);
+    let formatted = format_source(&sf, &program);
     json_response(vec![
         ("ok", Value::Bool(true)),
         ("output", Value::Str(formatted)),

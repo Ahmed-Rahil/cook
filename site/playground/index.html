@@ -37,9 +37,9 @@
       </button>
       <div class="nav-spacer"></div>
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="../docs/index.html">Docs</a>
+        <a href="../docs/index.html" class="hide-xs">Docs</a>
         <a href="../docs/stdlib.html" class="hide-sm">Stdlib</a>
-        <a href="../playground/index.html" aria-current="page" class="active">Playground</a>
+        <a href="../playground/index.html" class="active" aria-current="page">Playground</a>
         <a href="../download/index.html">Download</a>
       </nav>
       <div class="nav-actions">
@@ -58,7 +58,7 @@
         <button type="button" class="pg-preset" data-preset="pipeline">Pipelines</button>
         <button type="button" class="pg-preset" data-preset="blueprint">Blueprint Roast</button>
         <button type="button" class="pg-preset" data-preset="stdlib">Stdlib (Crypto/Regex)</button>
-        <button type="button" class="pg-preset" data-preset="bug">Bug Roast (E201)</button>
+        <button type="button" class="pg-preset" data-preset="bug">Bug Roast (E301)</button>
         <button type="button" class="pg-preset" data-preset="loop">Loop Guard (E309)</button>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;">
@@ -246,6 +246,10 @@ grind nocap {
     document.getElementById("btn-check").addEventListener("click", () => runMode("check"));
     document.getElementById("btn-fmt").addEventListener("click", () => runMode("fmt"));
     document.getElementById("btn-dis").addEventListener("click", () => runMode("dis"));
+
+    editor.addEventListener("input", () => {
+      presetBtns.forEach(b => b.classList.remove("active"));
+    });
 
     editor.addEventListener("keydown", e => {
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {

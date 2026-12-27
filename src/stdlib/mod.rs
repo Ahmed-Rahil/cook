@@ -396,7 +396,7 @@ pub fn register_all(vm: &mut VM) {
             // If zero-upvalue bytecode closure AND all args are sendable, run on a real OS thread (native only)!
             #[cfg(not(target_arch = "wasm32"))]
             if let Value::Closure(ref c) = func {
-                if c.proto.upvalues.is_empty() {
+                if c.proto.upvalues.is_empty() && !chunk_uses_user_globals(&c.proto.chunk) {
                     let mut send_args = Vec::with_capacity(args.len());
                     let mut all_sendable = true;
                     for a in &args {
@@ -451,6 +451,68 @@ pub fn register_all(vm: &mut VM) {
         }),
         true,
     );
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn chunk_uses_user_globals(chunk: &Chunk) -> bool {
+    use crate::bytecode::{byte_to_op, Constant, OpCode};
+    let mut ip = 0;
+    while ip < chunk.code.len() {
+        let Some(op) = byte_to_op(chunk.code[ip]) else { break };
+        ip += 1;
+        match op {
+            OpCode::GetGlobal | OpCode::SetGlobal => {
+                if ip + 2 <= chunk.code.len() {
+                    let idx = chunk.read_u16(ip) as usize;
+                    if let Some(Constant::Str(name)) = chunk.constants.get(idx) {
+                        if !BUILTIN_GLOBALS.contains(&name.as_str()) {
+                            return true;
+                        }
+                    }
+                    ip += 2;
+                }
+            }
+            OpCode::DefineGlobal => ip += 3,
+            OpCode::Constant
+            | OpCode::GetLocal
+            | OpCode::SetLocal
+            | OpCode::GetUpvalue
+            | OpCode::SetUpvalue
+            | OpCode::Call
+            | OpCode::BuildList
+            | OpCode::BuildMap
+            | OpCode::ConcatStr
+            | OpCode::GetProp
+            | OpCode::GetPropOpt
+            | OpCode::SetProp
+            | OpCode::ImportModule
+            | OpCode::ExportValue => ip += 2,
+            OpCode::CallMethod | OpCode::CallMethodOpt => ip += 4,
+            OpCode::MakeRange => ip += 1,
+            OpCode::Jump
+            | OpCode::JumpIfFalse
+            | OpCode::JumpIfTrue
+            | OpCode::JumpIfGhost
+            | OpCode::JumpIfFalsePeek
+            | OpCode::JumpIfTruePeek => ip += 4,
+            OpCode::PushHandler => ip += 8,
+            OpCode::Closure => {
+                if ip + 2 <= chunk.code.len() {
+                    let fn_idx = chunk.read_u16(ip) as usize;
+                    ip += 2;
+                    if let Some(Constant::Fn(f)) = chunk.constants.get(fn_idx) {
+                        ip += f.upvalues.len() * 3;
+                        if chunk_uses_user_globals(&f.chunk) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            OpCode::BuildBlueprint => ip += 7,
+            _ => {}
+        }
+    }
+    false
 }
 
 fn as_int(v: &Value, ctx: &str) -> Result<i64, String> {

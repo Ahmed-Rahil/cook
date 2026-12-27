@@ -75,6 +75,66 @@ impl Manifest {
     }
 }
 
+fn escape_cook_str(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '$' if chars.peek() == Some(&'{') => out.push_str("\\$"),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+pub fn validate_pkg_name(name: &str) -> Result<(), String> {
+    if name.is_empty() {
+        return Err("package name cannot be empty".to_string());
+    }
+    if name == "." || name == ".." {
+        return Err(format!("invalid package name `{name}`"));
+    }
+    if !name
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    {
+        return Err(format!(
+            "invalid package name `{name}` — only [a-zA-Z0-9_-] characters are allowed"
+        ));
+    }
+    Ok(())
+}
+
+fn safe_module_dst(modules_dir: &Path, pkg_name: &str) -> Result<PathBuf, String> {
+    validate_pkg_name(pkg_name)?;
+    let canon_modules = modules_dir
+        .canonicalize()
+        .map_err(|e| format!("failed to canonicalize {}: {e}", modules_dir.display()))?;
+    let dst = canon_modules.join(pkg_name);
+    if !dst.starts_with(&canon_modules) || dst == canon_modules {
+        return Err(format!("path traversal blocked for package `{pkg_name}`"));
+    }
+    if let Ok(meta) = fs::symlink_metadata(&dst) {
+        if meta.file_type().is_symlink() {
+            return Err(format!(
+                "refusing to operate on symlinked package directory `{pkg_name}`"
+            ));
+        }
+        let canon_dst = dst
+            .canonicalize()
+            .map_err(|e| format!("failed to canonicalize {}: {e}", dst.display()))?;
+        if !canon_dst.starts_with(&canon_modules) || canon_dst == canon_modules {
+            return Err(format!("path traversal blocked for package `{pkg_name}`"));
+        }
+    }
+    Ok(dst)
+}
+
 pub fn init_project(dir: &Path, name: &str) -> Result<(), String> {
     fs::create_dir_all(dir.join("src")).map_err(|e| format!("mkdir src: {e}"))?;
     fs::create_dir_all(dir.join("tests")).map_err(|e| format!("mkdir tests: {e}"))?;
@@ -82,27 +142,29 @@ pub fn init_project(dir: &Path, name: &str) -> Result<(), String> {
     let manifest = Manifest::default_for(name);
     manifest.save(&dir.join("cook.toml"))?;
 
-    let main_cook = format!(
-        "// {name} — cooked up with cook v1.0\n\
-\n\
-cook greet(who = \"chat\") {{\n\
-    yeet \"yo ${{who}}, let him cook\"\n\
-}}\n\
-\n\
-yap(greet())\n\
-bet(2 + 2 == 4, \"math ain't mathing\")\n"
+    let main_cook = concat!(
+        "cook greet(who = \"chat\") {\n",
+        "    yeet \"yo ${who}, let him cook\"\n",
+        "}\n",
+        "\n",
+        "yap(greet())\n",
+        "bet(2 + 2 == 4, \"math ain't mathing\")\n",
     );
     fs::write(dir.join("src/main.cook"), main_cook).map_err(|e| e.to_string())?;
 
+    let escaped_name = escape_cook_str(name);
     let test_cook = format!(
-        "yoink {{ describe, test, expect }} from \"testing\"\n\
-\n\
-describe(\"{name}\", cook() {{\n\
-    test(\"basic vibe check\", cook() {{\n\
-        expect(2 + 2).to_be(4)\n\
-        expect(\"cook\").to_contain(\"oo\")\n\
-    }})\n\
-}})\n"
+        concat!(
+            "yoink {{ describe, test, expect }} from \"testing\"\n",
+            "\n",
+            "describe(\"{name}\", cook() {{\n",
+            "    test(\"basic vibe check\", cook() {{\n",
+            "        expect(2 + 2).to_be(4)\n",
+            "        expect(\"cook\").to_contain(\"oo\")\n",
+            "    }})\n",
+            "}})\n",
+        ),
+        name = escaped_name
     );
     fs::write(dir.join("tests/main.test.cook"), test_cook).map_err(|e| e.to_string())?;
 
@@ -141,7 +203,7 @@ pub fn add_package(project_dir: &Path, spec: &str) -> Result<(String, String), S
                 .ok_or("invalid package path")?
                 .to_string()
         };
-        let dst = modules_dir.join(&pkg_name);
+        let dst = safe_module_dst(&modules_dir, &pkg_name)?;
         if dst.exists() {
             fs::remove_dir_all(&dst).map_err(|e| e.to_string())?;
         }
@@ -155,12 +217,12 @@ pub fn add_package(project_dir: &Path, spec: &str) -> Result<(String, String), S
             .next()
             .ok_or("cannot infer package name from git URL")?
             .to_string();
-        let dst = modules_dir.join(&pkg_name);
+        let dst = safe_module_dst(&modules_dir, &pkg_name)?;
         if dst.exists() {
             fs::remove_dir_all(&dst).map_err(|e| e.to_string())?;
         }
         let status = Command::new("git")
-            .args(["clone", "--depth", "1", spec, &dst.to_string_lossy()])
+            .args(["clone", "--depth", "1", "--", spec, &dst.to_string_lossy()])
             .status()
             .map_err(|e| format!("failed to run git clone: {e}"))?;
         if !status.success() {
@@ -191,6 +253,7 @@ pub fn install_all(project_dir: &Path) -> Result<Vec<String>, String> {
     let manifest = Manifest::load(&manifest_path)?;
     let mut installed = Vec::new();
     for (name, spec) in manifest.dependencies {
+        validate_pkg_name(&name)?;
         let raw = spec
             .strip_prefix("path:")
             .or_else(|| spec.strip_prefix("git:"))
@@ -202,6 +265,7 @@ pub fn install_all(project_dir: &Path) -> Result<Vec<String>, String> {
 }
 
 pub fn remove_package(project_dir: &Path, name: &str) -> Result<(), String> {
+    validate_pkg_name(name)?;
     let manifest_path = project_dir.join("cook.toml");
     let mut manifest = Manifest::load(&manifest_path)?;
     let before = manifest.dependencies.len();
@@ -209,11 +273,14 @@ pub fn remove_package(project_dir: &Path, name: &str) -> Result<(), String> {
     if manifest.dependencies.len() == before {
         return Err(format!("package `{name}` is not in cook.toml"));
     }
-    manifest.save(&manifest_path)?;
-    let mod_dir = project_dir.join("cook_modules").join(name);
-    if mod_dir.exists() {
-        fs::remove_dir_all(&mod_dir).map_err(|e| e.to_string())?;
+    let modules_dir = project_dir.join("cook_modules");
+    if modules_dir.exists() {
+        let mod_dir = safe_module_dst(&modules_dir, name)?;
+        if mod_dir.exists() {
+            fs::remove_dir_all(&mod_dir).map_err(|e| e.to_string())?;
+        }
     }
+    manifest.save(&manifest_path)?;
     write_lockfile(project_dir, &manifest)?;
     Ok(())
 }

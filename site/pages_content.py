@@ -74,7 +74,7 @@ PAGES = [
 <h2 id="what-makes-cook-real">What makes cook different <a class="anchor" href="#what-makes-cook-real">#</a></h2>
 <p>Most joke languages are thin regex wrappers over Python that fall apart after "Hello, World". <code>cook</code> ships the full engineering stack of a modern indie language:</p>
 <ul>
-  <li><strong>Zero-dependency Rust binary (4.5 MB):</strong> Lexer, parser, static checker, formatter, bytecode compiler, stack VM, and package manager in pure Rust 2021 edition.</li>
+  <li><strong>Zero-dependency Rust binary (~4.5 MB native, ~790 KB–1.6 MB compressed):</strong> Lexer, parser, static checker, formatter, bytecode compiler, stack VM, and package manager in pure Rust 2021 edition.</li>
   <li><strong>Real language features:</strong> Lexical closures with mutable upvalues, gradual type annotations, OOP <code>blueprint</code> inheritance, pattern matching (<code>clock</code>), structured <code>risk</code>/<code>flop</code>/<code>periodt</code> unwinding, and OS-thread tasks with MPSC channels.</li>
   <li><strong>Batteries included:</strong> Built-in HTTP/1.1 client and server, RFC 8259 JSON, FIPS SHA-256 / HMAC / Base64 / UUID v4, backtracking regex engine, and testing framework.</li>
   <li><strong>Standalone executables:</strong> <code>cook build app.cook -o my-app</code> bundles compiled bytecode into a self-executing binary via a <code>COOKBIN!</code> trailer.</li>
@@ -122,7 +122,7 @@ http.serve(8080, cook(req, res) {
   <div role="tabpanel" id="gs-unix-p" aria-labelledby="gs-unix" tabindex="0">
     <div class="tab-inner">
       {code("sh", "curl -fsSL https://ahmed-rahil.github.io/cook/install.sh | sh", "Terminal")}
-      <p>Installs to <code>~/.local/bin/cook</code>. See the <a href="../download/index.html">Download page</a> for Homebrew, npm, and platform tarballs.</p>
+      <p>Installs to <code>~/.local/bin/cook</code>. See the <a href="../download/index.html">Download page</a> for platform release archives and SHA-256 checksums.</p>
     </div>
   </div>
   <div role="tabpanel" id="gs-win-p" aria-labelledby="gs-win" hidden="until-found">
@@ -134,7 +134,7 @@ http.serve(8080, cook(req, res) {
   <div role="tabpanel" id="gs-src-p" aria-labelledby="gs-src" hidden="until-found">
     <div class="tab-inner">
       {code("sh", "git clone https://github.com/Ahmed-Rahil/cook.git && cd cook && ./install.sh", "Terminal")}
-      <p>Requires Rust 1.70+. Zero external crates are downloaded.</p>
+      <p>Requires Rust 1.78+ (<code>Cargo.lock</code> v4). Zero external crates are downloaded.</p>
     </div>
   </div>
 </div>
@@ -554,7 +554,7 @@ yap(Dog.kingdom())     // Animalia''')}
         "group": "Language Guide",
         "title": "Errors & Diagnostics",
         "lead": "Handle failures explicitly with risk / flop / periodt / crashout, and read 70/30 roasted diagnostics with exact carets and fix suggestions.",
-        "tags": "risk flop periodt crashout try catch finally throw diagnostics error codes E201 E301 W201 levenshtein",
+        "tags": "risk flop periodt crashout try catch finally throw diagnostics error codes E128 E201 E300 E301 E309 W201 levenshtein",
         "body": f'''
 <h2 id="structured">risk / flop / periodt / crashout <a class="anchor" href="#structured">#</a></h2>
 <p>Exceptions unwind cleanly across nested function calls. A <code>periodt</code> block is guaranteed to execute on normal exit, caught exceptions, uncaught rethrows, <code>yeet</code>, <code>dip</code>, and <code>skip</code>.</p>
@@ -573,7 +573,7 @@ risk {
 <p>Create typed error objects with <code>Error(message, kind?)</code> or assert invariants with <code>bet(cond, msg)</code>.</p>
 
 <h2 id="diagnostic-anatomy">The 70/30 Diagnostic Anatomy <a class="anchor" href="#diagnostic-anatomy">#</a></h2>
-<p>Every diagnostic balances 30% Gen-Z personality with 70% Rust/Gleam-grade precision: error code, exact <code>file:line:col</code> span, source line with caret underline, Levenshtein <code>try:</code> hint, and a full <code>cook trace</code> stack:</p>
+<p>Every diagnostic balances 30% Gen-Z personality with 70% Rust/Gleam-grade precision: error code, exact <code>file:line:col</code> span, source line with caret underline, Levenshtein <code>try:</code> hint, and a full <code>cook trace</code> stack. Running a 2-line script (<code>lowkey score = 42</code> on line 1, <code>yap(scroe)</code> on line 2):</p>
 {code("text", """cooked[E301]: undefined variable `scroe`
   --> <eval>:2:1
      |
@@ -581,7 +581,7 @@ risk {
      | ^
   try: did you mean `score`?
   cook trace:
-    at <eval> (<eval>:2)""", "Actual CLI output")}
+    at <eval> (<eval>:2)""", "cook -e $'lowkey score = 42\\nyap(scroe)'")}
 
 <h2 id="error-codes">Error Code Reference <a class="anchor" href="#error-codes">#</a></h2>
 <div class="table-wrap">
@@ -589,9 +589,9 @@ risk {
     <thead><tr><th>Range</th><th>Stage</th><th>Common Codes</th></tr></thead>
     <tbody>
       <tr><td><code>E001–E009</code></td><td>Lexer</td><td><code>E001</code> unterminated string/interpolation, <code>E002</code> unterminated block comment, <code>E003–E004</code> bad escape/unicode, <code>E005–E007</code> invalid number literal, <code>E008–E009</code> unexpected char</td></tr>
-      <tr><td><code>E100–E127</code></td><td>Parser</td><td>Unexpected token, missing delimiter/<code>{{</code>, invalid assignment target (<code>E120</code>), invalid range chaining (<code>E121</code>), bad pattern in <code>era</code> arm (<code>E127</code>)</td></tr>
+      <tr><td><code>E100–E128</code></td><td>Parser</td><td>Unexpected token, missing delimiter/<code>{{</code>, invalid assignment target (<code>E120</code>), invalid range chaining (<code>E121</code>), bad pattern in <code>era</code> arm (<code>E127</code>), parse nesting limit exceeded (<code>E128</code>)</td></tr>
       <tr><td><code>E200–E210</code></td><td>Checker / Compiler</td><td><code>E201</code> undefined var (w/ Levenshtein hint) / <code>me</code> outside method, <code>E202</code> <code>deadass</code> reassignment, <code>E203–E204</code> <code>dip</code>/<code>skip</code>/<code>yeet</code> outside context, <code>E206</code> duplicate param, <code>E207</code> gradual type mismatch</td></tr>
-      <tr><td><code>E300–E308</code></td><td>Runtime VM</td><td><code>E301</code> undefined global (w/ hint), <code>E302</code> division by zero, <code>E303</code> index out of bounds, <code>E304</code> arity mismatch, <code>E305</code> missing property/method, <code>E306</code> unhandled <code>crashout</code>/const write, <code>E307</code> stack overflow (512 frames), <code>E308</code> import error</td></tr>
+      <tr><td><code>E300–E309</code></td><td>Runtime VM</td><td><code>E300</code> general/sandbox runtime error, <code>E301</code> undefined global (w/ hint), <code>E302</code> division by zero, <code>E303</code> index out of bounds, <code>E304</code> arity mismatch, <code>E305</code> missing property/method, <code>E306</code> unhandled <code>crashout</code>/const write, <code>E307</code> stack overflow (512 frames), <code>E308</code> import error, <code>E309</code> sandbox 10M-op loop guard</td></tr>
       <tr><td><code>E400–E499</code></td><td>Stdlib / IO</td><td>Filesystem, JSON, regex, crypto, and network errors</td></tr>
       <tr><td><code>W201–W202</code></td><td>Warnings</td><td><code>W201</code> unused local variable (ignore with <code>_</code> prefix), <code>W202</code> unreachable statement after <code>yeet</code>/<code>dip</code>/<code>skip</code>/<code>crashout</code></td></tr>
     </tbody>
@@ -800,7 +800,7 @@ cool_pkg = "git:https://github.com/user/cool_pkg.git"''', "cook.toml")}
     <tbody>
       <tr><td>Recursive <code>fib(26)</code></td><td><code>121393</code></td><td><code>124.77ms</code></td></tr>
       <tr><td>Trial-division primes &le; 5000</td><td><code>669</code></td><td><code>16.71ms</code></td></tr>
-      <tr><td>Binary size (release, Linux x64)</td><td>—</td><td><code>4.5 MB</code></td></tr>
+      <tr><td>Binary size (release, Linux x64; ~790 KB–1.6 MB compressed archives)</td><td>—</td><td><code>4.5 MB</code></td></tr>
       <tr><td>Unit + integration test suite (54 tests)</td><td><code>54 passed</code></td><td><code>0.16s</code></td></tr>
     </tbody>
   </table>

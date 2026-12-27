@@ -1,17 +1,17 @@
 use crate::bytecode::{Chunk, STANDALONE_MAGIC};
 use crate::checker::check_program;
 use crate::diagnostic::{supports_color, Diagnostic};
-use crate::formatter::format_program;
+use crate::formatter::format_source;
 use crate::pkg;
 use crate::span::SourceFile;
 use crate::stdlib::testing;
 use crate::stdlib::BUILTIN_GLOBALS;
 use crate::vm::VM;
 use std::fs;
-use std::io::{self, BufRead, Write};
+use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
-pub const VERSION: &str = "1.0.0";
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const BANNER: &str = r#"
    ██████╗ ██████╗  ██████╗ ██╗  ██╗
@@ -521,7 +521,7 @@ fn cmd_fmt(args: &[String], color: bool) -> i32 {
                 return 1;
             }
         };
-        let formatted = format_program(&program);
+        let formatted = format_source(&source, &program);
         if formatted != src {
             if check_only {
                 println!("needs plating: {display}");
@@ -680,11 +680,32 @@ fn cmd_doc(topic: Option<&str>) {
             println!("  testing      describe, test, skip, expect");
             println!("  collections  unique, flatten, chunk, zip, group_by, sort_by, merge, pick, omit");
         }
+        "cli" => {
+            println!("cook v{VERSION} — CLI commands & flags\n");
+            println!("  cook                         launch interactive REPL (the Kitchen)");
+            println!("  cook <file.cook> [args...]   run a .cook script or .cooked bytecode");
+            println!("  cook run <file> [args...]    run a .cook script explicitly");
+            println!("  cook -e | eval \"<code>\"      evaluate inline cook code");
+            println!("  cook init [name]             scaffold a new cook project");
+            println!("  cook build <file> [flags]    compile standalone binary (-o <out>, --bytecode)");
+            println!("  cook check [path]            static semantic check & gradual type lint");
+            println!("  cook fmt [--check] [path]    auto-format .cook source files");
+            println!("  cook test [path]             discover and run *.test.cook files");
+            println!("  cook add <path|git-url>      install a package into cook_modules/");
+            println!("  cook install                 install dependencies from cook.toml");
+            println!("  cook remove <name>           remove a dependency");
+            println!("  cook dis <file.cook>         disassemble VM bytecode");
+            println!("  cook doc [topic]             quick reference (keywords, stdlib, cli)");
+            println!("  cook --strict <cmd|file>     fail on static checker errors & warnings");
+            println!("  cook -V | --version          show version");
+            println!("  cook -h | --help             show help message");
+        }
         _ => {
             cmd_doc(Some("keywords"));
             println!();
             cmd_doc(Some("stdlib"));
-            println!("\nRun `cook --help` for CLI commands.");
+            println!();
+            cmd_doc(Some("cli"));
         }
     }
 }
@@ -695,22 +716,29 @@ fn run_repl(color: bool) -> i32 {
     } else {
         ("", "", "")
     };
-    println!("{cyan}{BANNER}{reset}  cook v{VERSION} — the Kitchen REPL {dim}(type :help or :quit){reset}\n");
+    let stdin = io::stdin();
+    let is_tty = stdin.is_terminal();
+    if is_tty {
+        println!("{cyan}{BANNER}{reset}  cook v{VERSION} — the Kitchen REPL {dim}(type :help or :quit){reset}\n");
+    }
 
     let mut vm = VM::new();
-    let stdin = io::stdin();
     let mut buffer = String::new();
     let mut brace_depth: i32 = 0;
 
     loop {
-        let prompt = if buffer.is_empty() { "cook> " } else { " ...> " };
-        print!("{cyan}{prompt}{reset}");
-        let _ = io::stdout().flush();
+        if is_tty {
+            let prompt = if buffer.is_empty() { "cook> " } else { " ...> " };
+            print!("{cyan}{prompt}{reset}");
+            let _ = io::stdout().flush();
+        }
 
         let mut line = String::new();
         match stdin.lock().read_line(&mut line) {
             Ok(0) => {
-                println!();
+                if is_tty {
+                    println!();
+                }
                 break;
             }
             Ok(_) => {}

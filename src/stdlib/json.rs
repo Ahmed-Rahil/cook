@@ -633,7 +633,7 @@ mod tests {
         assert!(parse_json("-0").unwrap().equals(&Value::Int(0)));
         assert!(parse_json("42").unwrap().equals(&Value::Int(42)));
         assert!(parse_json("-12345").unwrap().equals(&Value::Int(-12345)));
-        assert!(parse_json("3.14").unwrap().equals(&Value::Float(3.14)));
+        assert!(parse_json("3.25").unwrap().equals(&Value::Float(3.25)));
         assert!(parse_json("-0.5").unwrap().equals(&Value::Float(-0.5)));
         assert!(parse_json("1e3").unwrap().equals(&Value::Float(1000.0)));
         assert!(parse_json("1.5E+2").unwrap().equals(&Value::Float(150.0)));

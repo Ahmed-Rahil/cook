@@ -3,15 +3,15 @@ window.COOK_SEARCH_INDEX = [
     "title": "Download & Install v1.0.0",
     "section": "Download",
     "url": "download/index.html",
-    "text": "One-line installers for macOS/Linux/Windows, Homebrew, npm, Cargo, and release tarballs.",
-    "tags": "download install binary curl powershell homebrew npm"
+    "text": "One-line installers for macOS/Linux/Windows, Cargo source build, and release archives.",
+    "tags": "download install binary curl powershell cargo"
   },
   {
     "title": "Interactive Playground",
     "section": "Playground",
     "url": "playground/index.html",
-    "text": "Run cook snippets live in your browser with presets and roasted E201 diagnostics.",
-    "tags": "playground try sandbox repl live"
+    "text": "Run cook snippets live in your browser with presets and roasted E301 diagnostics.",
+    "tags": "playground try sandbox repl live E301"
   },
   {
     "title": "Documentation",
@@ -52,7 +52,7 @@ window.COOK_SEARCH_INDEX = [
     "title": "1. Install cook",
     "section": "Getting Started (Start Here)",
     "url": "docs/getting-started.html#install",
-    "text": "macOS / Linux Windows From Source Installs to ~/.local/bin/cook . See the Download page for Homebrew, npm, and platform\u2026",
+    "text": "macOS / Linux Windows From Source Installs to ~/.local/bin/cook . See the Download page for platform release archives and\u2026",
     "tags": "install setup curl powershell hello world init build repl"
   },
   {
@@ -249,28 +249,28 @@ window.COOK_SEARCH_INDEX = [
     "section": "Docs \u00b7 Language Guide",
     "url": "docs/errors.html",
     "text": "Handle failures explicitly with risk / flop / periodt / crashout, and read 70/30 roasted diagnostics with exact carets and fix suggestions.",
-    "tags": "risk flop periodt crashout try catch finally throw diagnostics error codes E201 E301 W201 levenshtein"
+    "tags": "risk flop periodt crashout try catch finally throw diagnostics error codes E128 E201 E300 E301 E309 W201 levenshtein"
   },
   {
     "title": "risk / flop / periodt / crashout",
     "section": "Errors & Diagnostics (Language Guide)",
     "url": "docs/errors.html#structured",
     "text": "Exceptions unwind cleanly across nested function calls. A periodt block is guaranteed to execute on normal exit, caught\u2026",
-    "tags": "risk flop periodt crashout try catch finally throw diagnostics error codes E201 E301 W201 levenshtein"
+    "tags": "risk flop periodt crashout try catch finally throw diagnostics error codes E128 E201 E300 E301 E309 W201 levenshtein"
   },
   {
     "title": "The 70/30 Diagnostic Anatomy",
     "section": "Errors & Diagnostics (Language Guide)",
     "url": "docs/errors.html#diagnostic-anatomy",
     "text": "Every diagnostic balances 30% Gen-Z personality with 70% Rust/Gleam-grade precision: error code, exact file:line:col span\u2026",
-    "tags": "risk flop periodt crashout try catch finally throw diagnostics error codes E201 E301 W201 levenshtein"
+    "tags": "risk flop periodt crashout try catch finally throw diagnostics error codes E128 E201 E300 E301 E309 W201 levenshtein"
   },
   {
     "title": "Error Code Reference",
     "section": "Errors & Diagnostics (Language Guide)",
     "url": "docs/errors.html#error-codes",
     "text": "Range Stage Common Codes E001\u2013E009 Lexer E001 unterminated string/interpolation, E002 unterminated block comment, E003\u2013E004\u2026",
-    "tags": "risk flop periodt crashout try catch finally throw diagnostics error codes E201 E301 W201 levenshtein"
+    "tags": "risk flop periodt crashout try catch finally throw diagnostics error codes E128 E201 E300 E301 E309 W201 levenshtein"
   },
   {
     "title": "Modules & Concurrency",

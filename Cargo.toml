@@ -1,11 +1,13 @@
 [package]
 name = "cook"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 authors = ["cook-lang contributors"]
 description = "The standalone Gen-Z programming language with a real bytecode VM, built-in HTTP server, package manager, formatter, and zero dependencies."
 license = "MIT"
 readme = "README.md"
+repository = "https://github.com/Ahmed-Rahil/cook"
+homepage = "https://ahmed-rahil.github.io/cook/"
 keywords = ["language", "compiler", "vm", "genz", "scripting"]
 categories = ["compilers", "command-line-utilities"]
 
@@ -25,4 +27,4 @@ path = "src/main.rs"
 opt-level = 3
 lto = true
 codegen-units = 1
-strip = false
+strip = true

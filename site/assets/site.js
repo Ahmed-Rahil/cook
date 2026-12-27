@@ -147,20 +147,48 @@
       }
 
       selectedIdx = 0;
+      resultsEl.textContent = "";
       if (!matches.length) {
-        resultsEl.innerHTML = `<li class="search-empty">No results for "${q.replace(/[<>]/g, "")}" — try searching <code>clock</code>, <code>http</code>, <code>E201</code>, or <code>blueprint</code>.</li>`;
+        const li = document.createElement("li");
+        li.className = "search-empty";
+        li.append(`No results for "${q}" — try searching `);
+        const suggestions = ["clock", "http", "E301", "blueprint"];
+        suggestions.forEach((s, idx) => {
+          const c = document.createElement("code");
+          c.textContent = s;
+          li.append(c);
+          if (idx < suggestions.length - 2) li.append(", ");
+          else if (idx === suggestions.length - 2) li.append(", or ");
+        });
+        li.append(".");
+        resultsEl.append(li);
         return;
       }
 
-      resultsEl.innerHTML = matches.map((m, i) => `
-        <li>
-          <a href="${ROOT_PREFIX}${m.url}" class="${i === 0 ? "selected" : ""}">
-            <span class="sr-title">${m.title}</span>
-            <span class="sr-meta">${m.section || "Docs"}</span>
-            <span class="sr-snippet">${m.text}</span>
-          </a>
-        </li>
-      `).join("");
+      const frag = document.createDocumentFragment();
+      matches.forEach((m, i) => {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = ROOT_PREFIX + m.url;
+        if (i === 0) a.className = "selected";
+
+        const titleEl = document.createElement("span");
+        titleEl.className = "sr-title";
+        titleEl.textContent = m.title;
+
+        const metaEl = document.createElement("span");
+        metaEl.className = "sr-meta";
+        metaEl.textContent = m.section || "Docs";
+
+        const snippetEl = document.createElement("span");
+        snippetEl.className = "sr-snippet";
+        snippetEl.textContent = m.text;
+
+        a.append(titleEl, metaEl, snippetEl);
+        li.append(a);
+        frag.append(li);
+      });
+      resultsEl.append(frag);
     }
 
     document.querySelectorAll("[data-search-open]").forEach(btn => {

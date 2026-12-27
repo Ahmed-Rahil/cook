@@ -37,7 +37,7 @@
       </button>
       <div class="nav-spacer"></div>
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="./docs/index.html">Docs</a>
+        <a href="./docs/index.html" class="hide-xs">Docs</a>
         <a href="./docs/stdlib.html" class="hide-sm">Stdlib</a>
         <a href="./playground/index.html">Playground</a>
         <a href="./download/index.html">Download</a>
@@ -102,7 +102,7 @@ http.serve(8080, cook(req, res) {
 
         <div class="stats-row">
           <div><div class="stat-num">0 crates</div><div class="stat-desc">Pure Rust 2021 stdlib, instant offline builds</div></div>
-          <div><div class="stat-num">4.5 MB</div><div class="stat-desc">Single native binary with full toolchain</div></div>
+          <div><div class="stat-num">~790 KB–1.6 MB</div><div class="stat-desc">Compressed archives (~4.5 MB stripped native binary)</div></div>
           <div><div class="stat-num">12 modules</div><div class="stat-desc">http, fs, json, crypto, regex, testing &amp; more</div></div>
           <div><div class="stat-num">COOKBIN!</div><div class="stat-desc">Bundles apps into standalone executables</div></div>
         </div>
@@ -148,7 +148,7 @@ http.serve(8080, cook(req, res) {
         <p class="section-lead">Every compile and runtime diagnostic pairs memorable tone with exact source spans, caret underlines, error codes, and concrete fix suggestions.</p>
         <div class="code-block">
   <div class="code-header">
-    <span class="lang-tag">cook -e &#x27;lowkey score = 42; yap(scroe)&#x27;</span>
+    <span class="lang-tag">cook -e $&#x27;lowkey score = 42\nyap(scroe)&#x27;</span>
     <button type="button" class="copy-btn">Copy</button>
   </div>
   <pre><code data-lang="text">cooked[E301]: undefined variable `scroe`

@@ -892,6 +892,9 @@ impl<'a> Compiler<'a> {
         self.cur_mut().stack_depth += 1;
         self.emit_op(OpCode::IterLen, line);
         self.cur_mut().stack_depth += 1;
+        // `IterLen` peeks the list and leaves it underneath the pushed length.
+        self.emit_op(OpCode::Swap, line);
+        self.emit_pop(line);
         let len_slot = self.add_local(String::new(), true, span)?;
 
         let loop_start = self.current_ip();
@@ -2087,8 +2090,7 @@ impl<'a> Compiler<'a> {
                         self.emit_u16(subject_slot, aline);
                         self.cur_mut().stack_depth += 1;
                         self.compile_expr(start)?;
-                        self.emit_op(OpCode::Gte, aline);
-                        self.cur_mut().stack_depth -= 1;
+                        self.emit_safe_cmp(OpCode::Gte, aline);
 
                         let fail_lo = self.emit_jump(OpCode::JumpIfFalsePeek, aline);
                         self.emit_pop(aline);
@@ -2096,8 +2098,7 @@ impl<'a> Compiler<'a> {
                         self.emit_u16(subject_slot, aline);
                         self.cur_mut().stack_depth += 1;
                         self.compile_expr(end)?;
-                        self.emit_op(if *inclusive { OpCode::Lte } else { OpCode::Lt }, aline);
-                        self.cur_mut().stack_depth -= 1;
+                        self.emit_safe_cmp(if *inclusive { OpCode::Lte } else { OpCode::Lt }, aline);
                         self.patch_jump_here(fail_lo);
 
                         match_jumps.push(self.emit_jump(OpCode::JumpIfTrue, aline));
@@ -2188,6 +2189,30 @@ impl<'a> Compiler<'a> {
         // Pop `$subject`; `$result` remains on top of the stack as the match value.
         self.end_scope(line);
         Ok(())
+    }
+
+    /// Compare the top two stack values with an ordering opcode, yielding `false`
+    /// if their types are incompatible without swallowing errors from operand evaluation.
+    fn emit_safe_cmp(&mut self, op: OpCode, line: usize) {
+        self.emit_op(OpCode::PushHandler, line);
+        let catch_patch = self.current_ip();
+        self.emit_u32(NO_HANDLER, line);
+        self.emit_u32(NO_HANDLER, line);
+
+        self.emit_op(op, line);
+        self.cur_mut().stack_depth -= 1;
+
+        self.emit_op(OpCode::PopHandler, line);
+        let ok_jump = self.emit_jump(OpCode::Jump, line);
+
+        // `op` already popped both operands before raising TypeError, so truncate
+        // leaves the caller's stack at `H` and the VM pushes only the error value.
+        let catch_ip = self.current_ip();
+        self.patch_jump(catch_patch, catch_ip);
+        self.emit_op(OpCode::Pop, line); // err
+        self.emit_op(OpCode::False, line);
+
+        self.patch_jump_here(ok_jump);
     }
 }
 

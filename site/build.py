@@ -10,6 +10,8 @@ from pathlib import Path
 from pages_content import PAGES, SIDEBAR, code, callout
 
 SITE_DIR = Path(__file__).resolve().parent
+# TODO_RELEASE: bump RELEASE_TAG once the new GitHub release tag is published.
+RELEASE_TAG = "v1.0.0"
 
 FLAT_NAV = [
     (path, label)
@@ -46,8 +48,16 @@ def render_head(title: str, desc: str, root: str) -> str:
 </head>'''
 
 def render_navbar(root: str, active: str, show_menu: bool = False) -> str:
-    def nav_attr(key):
-        return ' aria-current="page" class="active"' if active == key else ''
+    def nav_attr(key, extra_cls=""):
+        classes = []
+        if extra_cls:
+            classes.append(extra_cls)
+        aria = ""
+        if active == key:
+            classes.append("active")
+            aria = ' aria-current="page"'
+        cls_attr = f' class="{" ".join(classes)}"' if classes else ""
+        return f"{cls_attr}{aria}"
     menu_btn = (
         '<button type="button" class="menu-btn" data-menu-toggle aria-label="Toggle documentation menu" aria-expanded="false">'
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
@@ -61,7 +71,7 @@ def render_navbar(root: str, active: str, show_menu: bool = False) -> str:
       <a href="{root}index.html" class="brand">
         <span class="brand-mark">&gt;_</span>
         <span>cook</span>
-        <span class="brand-ver">v1.0.0</span>
+        <span class="brand-ver">{RELEASE_TAG}</span>
       </a>
       <button type="button" class="search-trigger" data-search-open aria-label="Search documentation">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -70,8 +80,8 @@ def render_navbar(root: str, active: str, show_menu: bool = False) -> str:
       </button>
       <div class="nav-spacer"></div>
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="{root}docs/index.html"{nav_attr("docs")}>Docs</a>
-        <a href="{root}docs/stdlib.html" class="hide-sm"{nav_attr("stdlib")}>Stdlib</a>
+        <a href="{root}docs/index.html"{nav_attr("docs", "hide-xs")}>Docs</a>
+        <a href="{root}docs/stdlib.html"{nav_attr("stdlib", "hide-sm")}>Stdlib</a>
         <a href="{root}playground/index.html"{nav_attr("playground")}>Playground</a>
         <a href="{root}download/index.html"{nav_attr("download")}>Download</a>
       </nav>
@@ -97,7 +107,7 @@ def render_search_dialog() -> str:
 def render_footer(root: str) -> str:
     return f'''  <footer class="site-footer">
     <div class="footer-inner">
-      <div><strong>cook v1.0.0</strong> — MIT License. Standalone pure-Rust bytecode VM, zero external crates.</div>
+      <div><strong>cook {RELEASE_TAG}</strong> — MIT License. Standalone pure-Rust bytecode VM, zero external crates.</div>
       <div class="footer-links">
         <a href="{root}docs/index.html">Docs</a>
         <a href="{root}docs/stdlib.html">Stdlib</a>
@@ -224,7 +234,7 @@ def build_homepage():
             <div class="hero-actions">
               <a href="docs/getting-started.html" class="btn btn-primary">Get Started</a>
               <a href="playground/index.html" class="btn btn-secondary">Try Playground</a>
-              <a href="download/index.html" class="btn btn-secondary">Download v1.0.0</a>
+              <a href="download/index.html" class="btn btn-secondary">Download {RELEASE_TAG}</a>
             </div>
             <div class="install-line">
               <code><span class="prompt-sigil">$</span>curl -fsSL https://ahmed-rahil.github.io/cook/install.sh | sh</code>
@@ -258,7 +268,7 @@ http.serve(8080, cook(req, res) {
 
         <div class="stats-row">
           <div><div class="stat-num">0 crates</div><div class="stat-desc">Pure Rust 2021 stdlib, instant offline builds</div></div>
-          <div><div class="stat-num">4.5 MB</div><div class="stat-desc">Single native binary with full toolchain</div></div>
+          <div><div class="stat-num">~790 KB–1.6 MB</div><div class="stat-desc">Compressed archives (~4.5 MB stripped native binary)</div></div>
           <div><div class="stat-num">12 modules</div><div class="stat-desc">http, fs, json, crypto, regex, testing &amp; more</div></div>
           <div><div class="stat-num">COOKBIN!</div><div class="stat-desc">Bundles apps into standalone executables</div></div>
         </div>
@@ -309,7 +319,7 @@ http.serve(8080, cook(req, res) {
      | ^
   try: did you mean `score`?
   cook trace:
-    at <eval> (<eval>:2)""", "cook -e 'lowkey score = 42; yap(scroe)'")}
+    at <eval> (<eval>:2)""", "cook -e $'lowkey score = 42\\nyap(scroe)'")}
       </div>
     </section>
   </main>
@@ -320,15 +330,16 @@ http.serve(8080, cook(req, res) {
 
 def build_download_page():
     root = "../"
-    out = f'''{render_head("Download & Install", "Download cook v1.0.0 for Linux, macOS, and Windows. Zero external dependencies, standalone native binary, Homebrew, npm, and VS Code extension.", root)}
+    dl_base = f"https://github.com/Ahmed-Rahil/cook/releases/download/{RELEASE_TAG}"
+    out = f'''{render_head("Download & Install", f"Download cook {RELEASE_TAG} for Linux, macOS, and Windows. Zero external dependencies, compressed release archives, standalone native binary, and VS Code extension.", root)}
 <body>
 {render_navbar(root, "download")}
   <main id="main-content">
     <section class="page-header">
       <div class="page-container">
-        <span class="dl-badge">Latest release · v1.0.0</span>
+        <span class="dl-badge">Latest release · {RELEASE_TAG}</span>
         <h1 style="margin-top:0.65rem;">Download &amp; Install cook</h1>
-        <p>One standalone 4.5 MB executable with the compiler, bytecode VM, REPL, formatter, linter, test runner, and package manager built in.</p>
+        <p>Compressed release archives are ~790 KB–1.6 MB (~4.5 MB stripped native binary with the compiler, bytecode VM, REPL, formatter, linter, test runner, and package manager built in).</p>
       </div>
     </section>
 
@@ -340,8 +351,6 @@ def build_download_page():
             <button type="button" role="tab" id="dl-unix" data-panel="dl-unix-p" aria-selected="true">macOS / Linux</button>
             <button type="button" role="tab" id="dl-win" data-panel="dl-win-p" aria-selected="false">Windows</button>
             <button type="button" role="tab" id="dl-src" data-panel="dl-src-p" aria-selected="false">Source (Cargo)</button>
-            <button type="button" role="tab" id="dl-brew" data-panel="dl-brew-p" aria-selected="false">Homebrew</button>
-            <button type="button" role="tab" id="dl-npm" data-panel="dl-npm-p" aria-selected="false">npm</button>
           </div>
           <div role="tabpanel" id="dl-unix-p" aria-labelledby="dl-unix" tabindex="0">
             <div class="tab-inner">
@@ -357,30 +366,19 @@ def build_download_page():
           </div>
           <div role="tabpanel" id="dl-src-p" aria-labelledby="dl-src" hidden="until-found">
             <div class="tab-inner">
-              <p>Requires Rust 1.70+. Zero external crates — builds completely offline.</p>
+              <p>Requires Rust 1.78+ (<code>Cargo.lock</code> v4). Zero external crates — builds completely offline.</p>
               {code("sh", "git clone https://github.com/Ahmed-Rahil/cook.git && cd cook && ./install.sh", "Terminal")}
             </div>
           </div>
-          <div role="tabpanel" id="dl-brew-p" aria-labelledby="dl-brew" hidden="until-found">
-            <div class="tab-inner">
-              <p>Homebrew formula included at <code>packaging/Formula/cook.rb</code>.</p>
-              {code("sh", "brew install cook-lang/tap/cook", "Terminal")}
-            </div>
-          </div>
-          <div role="tabpanel" id="dl-npm-p" aria-labelledby="dl-npm" hidden="until-found">
-            <div class="tab-inner">
-              <p>Node CLI shim included at <code>packaging/npm/package.json</code>.</p>
-              {code("sh", "npx cook-lang --version", "Terminal")}
-            </div>
-          </div>
         </div>
+        <p style="font-size:0.86rem;color:var(--text-3);margin:0.5rem 0 1rem;">Homebrew tap, npm, and crates.io packages are planned once <code>v1.0.1</code> stabilizes (formula/shim templates live in <code>packaging/</code>).</p>
         {callout("note", "Building locally from this repo", '<p>Run <code>./install.sh</code> or <code>cargo build --release</code> in the repository root. Verify with <code>cook --version</code>.</p>')}
       </section>
 
       <section>
         <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0.75rem;margin-bottom:0.75rem;">
-          <h2 style="font-family:var(--font-display);margin:0;">Platform Release Matrix (v1.0.0)</h2>
-          <a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.0/SHA256SUMS.txt" style="font-size:0.88rem;font-weight:500;">View full SHA256SUMS.txt &rarr;</a>
+          <h2 style="font-family:var(--font-display);margin:0;">Platform Release Matrix ({RELEASE_TAG})</h2>
+          <a href="{dl_base}/SHA256SUMS.txt" style="font-size:0.88rem;font-weight:500;">View full SHA256SUMS.txt &rarr;</a>
         </div>
         <div class="table-wrap">
           <table>
@@ -388,38 +386,45 @@ def build_download_page():
             <tbody>
               <tr>
                 <td>macOS Apple Silicon<br><code style="font-size:0.76em;">aarch64-apple-darwin</code></td>
-                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.0/cook-v1.0.0-aarch64-apple-darwin.tar.gz"><code>cook-v1.0.0-aarch64-apple-darwin.tar.gz</code></a></td>
+                <td><a href="{dl_base}/cook-{RELEASE_TAG}-aarch64-apple-darwin.tar.gz"><code>cook-{RELEASE_TAG}-aarch64-apple-darwin.tar.gz</code></a></td>
                 <td>790 KB</td>
                 <td><code>34e69d7d97a6&hellip;</code></td>
               </tr>
               <tr>
                 <td>Windows x86_64<br><code style="font-size:0.76em;">x86_64-pc-windows-msvc</code></td>
-                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.0/cook-v1.0.0-x86_64-pc-windows-msvc.zip"><code>cook-v1.0.0-x86_64-pc-windows-msvc.zip</code></a></td>
+                <td><a href="{dl_base}/cook-{RELEASE_TAG}-x86_64-pc-windows-msvc.zip"><code>cook-{RELEASE_TAG}-x86_64-pc-windows-msvc.zip</code></a></td>
                 <td>822 KB</td>
                 <td><code>3bd77801f510&hellip;</code></td>
               </tr>
               <tr>
                 <td>macOS Intel<br><code style="font-size:0.76em;">x86_64-apple-darwin</code></td>
-                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.0/cook-v1.0.0-x86_64-apple-darwin.tar.gz"><code>cook-v1.0.0-x86_64-apple-darwin.tar.gz</code></a></td>
+                <td><a href="{dl_base}/cook-{RELEASE_TAG}-x86_64-apple-darwin.tar.gz"><code>cook-{RELEASE_TAG}-x86_64-apple-darwin.tar.gz</code></a></td>
                 <td>831 KB</td>
                 <td><code>af176b49b53b&hellip;</code></td>
               </tr>
               <tr>
                 <td>Linux ARM64<br><code style="font-size:0.76em;">aarch64-unknown-linux-gnu</code></td>
-                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.0/cook-v1.0.0-aarch64-unknown-linux-gnu.tar.gz"><code>cook-v1.0.0-aarch64-unknown-linux-gnu.tar.gz</code></a></td>
+                <td><a href="{dl_base}/cook-{RELEASE_TAG}-aarch64-unknown-linux-gnu.tar.gz"><code>cook-{RELEASE_TAG}-aarch64-unknown-linux-gnu.tar.gz</code></a></td>
                 <td>1.39 MB</td>
                 <td><code>dd0a8327bee4&hellip;</code></td>
               </tr>
               <tr>
                 <td>Linux x86_64<br><code style="font-size:0.76em;">x86_64-unknown-linux-gnu</code></td>
-                <td><a href="https://github.com/Ahmed-Rahil/cook/releases/download/v1.0.0/cook-v1.0.0-x86_64-unknown-linux-gnu.tar.gz"><code>cook-v1.0.0-x86_64-unknown-linux-gnu.tar.gz</code></a></td>
+                <td><a href="{dl_base}/cook-{RELEASE_TAG}-x86_64-unknown-linux-gnu.tar.gz"><code>cook-{RELEASE_TAG}-x86_64-unknown-linux-gnu.tar.gz</code></a></td>
                 <td>1.56 MB</td>
                 <td><code>a9530b4c7cfa&hellip;</code></td>
+              </tr>
+              <!-- TODO_RELEASE: replace pending musl placeholder with archive link, size, and SHA-256 after v1.0.1 builds -->
+              <tr>
+                <td>Linux x86_64 (static musl)<br><code style="font-size:0.76em;">x86_64-unknown-linux-musl</code></td>
+                <td><span style="color:var(--text-3);font-size:0.86rem;">Builds &amp; checksums coming with <code>v1.0.1</code></span></td>
+                <td>—</td>
+                <td><code>pending v1.0.1</code></td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p style="font-size:0.86rem;color:var(--text-3);margin:0.75rem 0 0;">All archives published on <a href="https://github.com/Ahmed-Rahil/cook/releases/tag/v1.0.0">GitHub Releases (v1.0.0)</a>.</p>
+        <p style="font-size:0.86rem;color:var(--text-3);margin:0.75rem 0 0;">All archives published on <a href="https://github.com/Ahmed-Rahil/cook/releases/tag/{RELEASE_TAG}">GitHub Releases ({RELEASE_TAG})</a>. Sizes shown are compressed download archives; unpacked native binaries are ~4.5 MB on Linux x86_64.</p>
       </section>
 
       <section>
@@ -457,7 +462,7 @@ def build_playground_page():
         <button type="button" class="pg-preset" data-preset="pipeline">Pipelines</button>
         <button type="button" class="pg-preset" data-preset="blueprint">Blueprint Roast</button>
         <button type="button" class="pg-preset" data-preset="stdlib">Stdlib (Crypto/Regex)</button>
-        <button type="button" class="pg-preset" data-preset="bug">Bug Roast (E201)</button>
+        <button type="button" class="pg-preset" data-preset="bug">Bug Roast (E301)</button>
         <button type="button" class="pg-preset" data-preset="loop">Loop Guard (E309)</button>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;">
@@ -625,6 +630,10 @@ grind nocap {{
     document.getElementById("btn-fmt").addEventListener("click", () => runMode("fmt"));
     document.getElementById("btn-dis").addEventListener("click", () => runMode("dis"));
 
+    editor.addEventListener("input", () => {{
+      presetBtns.forEach(b => b.classList.remove("active"));
+    }});
+
     editor.addEventListener("keydown", e => {{
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {{
         e.preventDefault();
@@ -687,18 +696,18 @@ def verify_links():
 def main():
     search_items = build_docs_pages()
     search_items.insert(0, {
-        "title": "Download & Install v1.0.0",
+        "title": f"Download & Install {RELEASE_TAG}",
         "section": "Download",
         "url": "download/index.html",
-        "text": "One-line installers for macOS/Linux/Windows, Homebrew, npm, Cargo, and release tarballs.",
-        "tags": "download install binary curl powershell homebrew npm",
+        "text": "One-line installers for macOS/Linux/Windows, Cargo source build, and release archives.",
+        "tags": "download install binary curl powershell cargo",
     })
     search_items.insert(1, {
         "title": "Interactive Playground",
         "section": "Playground",
         "url": "playground/index.html",
-        "text": "Run cook snippets live in your browser with presets and roasted E201 diagnostics.",
-        "tags": "playground try sandbox repl live",
+        "text": "Run cook snippets live in your browser with presets and roasted E301 diagnostics.",
+        "tags": "playground try sandbox repl live E301",
     })
 
     build_homepage()

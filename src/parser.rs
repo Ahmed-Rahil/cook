@@ -35,9 +35,13 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn enter_depth(&mut self, what: &str) -> Result<(), Diagnostic> {
-        self.depth += 1;
-        if self.depth > MAX_PARSE_DEPTH {
+    #[inline(always)]
+    fn with_depth<T>(
+        &mut self,
+        what: &str,
+        f: impl FnOnce(&mut Self) -> Result<T, Diagnostic>,
+    ) -> Result<T, Diagnostic> {
+        if self.depth >= MAX_PARSE_DEPTH {
             return Err(self
                 .err_here(
                     "E128",
@@ -45,7 +49,10 @@ impl<'a> Parser<'a> {
                 )
                 .with_hint("simplify deeply nested expressions or blocks"));
         }
-        Ok(())
+        self.depth += 1;
+        let res = f(self);
+        self.depth -= 1;
+        res
     }
 
     // ------------------------------------------------------------------
@@ -277,30 +284,27 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_block(&mut self, ctx: &str) -> Result<Vec<Stmt>, Diagnostic> {
-        self.enter_depth("block")?;
-        let res = (|| {
-            self.skip_newlines();
-            self.expect(
+        self.with_depth("block", |p| {
+            p.skip_newlines();
+            p.expect(
                 &TokenKind::LBrace,
                 "E104",
                 Some(&format!("wrap the {ctx} body in `{{ ... }}` — cook ain't Python fr")),
             )?;
-            self.skip_separators();
+            p.skip_separators();
             let mut stmts = Vec::new();
-            while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
-                let stmt = self.parse_stmt()?;
+            while !matches!(p.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
+                let stmt = p.parse_stmt()?;
                 stmts.push(stmt);
-                self.expect_stmt_terminator()?;
+                p.expect_stmt_terminator()?;
             }
-            self.expect(
+            p.expect(
                 &TokenKind::RBrace,
                 "E103",
                 Some(&format!("missing closing `}}` for {ctx} block")),
             )?;
             Ok(stmts)
-        })();
-        self.depth -= 1;
-        res
+        })
     }
 
     fn parse_stmt(&mut self) -> Result<Stmt, Diagnostic> {
@@ -548,7 +552,7 @@ impl<'a> Parser<'a> {
                     out.push_str(", ");
                 }
                 first = false;
-                let inner = self.parse_type_ann()?;
+                let inner = self.with_depth("type annotation", |p| p.parse_type_ann())?;
                 out.push_str(&inner);
                 self.skip_newlines();
             }
@@ -1046,10 +1050,7 @@ impl<'a> Parser<'a> {
     // ------------------------------------------------------------------
 
     fn parse_expr(&mut self) -> Result<Expr, Diagnostic> {
-        self.enter_depth("expression")?;
-        let res = self.parse_assignment();
-        self.depth -= 1;
-        res
+        self.with_depth("expression", |p| p.parse_assignment())
     }
 
     fn match_assign_op(&mut self) -> Option<AssignOp> {
@@ -1067,7 +1068,7 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_assignment(&mut self) -> Result<Expr, Diagnostic> {
-        let left = self.parse_pipe()?;
+        let left = self.parse_expr_prec(2)?;
         if let Some(op) = self.match_assign_op() {
             match left.kind {
                 ExprKind::Ident(_)
@@ -1088,7 +1089,7 @@ impl<'a> Parser<'a> {
                 }
             }
             self.skip_newlines();
-            let value = self.parse_assignment()?;
+            let value = self.with_depth("assignment", |p| p.parse_assignment())?;
             let span = left.span.merge(value.span);
             return Ok(Expr::new(
                 ExprKind::Assign {
@@ -1102,230 +1103,120 @@ impl<'a> Parser<'a> {
         Ok(left)
     }
 
-    fn parse_pipe(&mut self) -> Result<Expr, Diagnostic> {
-        let mut left = self.parse_ternary()?;
-        while self.peek_non_nl().kind == TokenKind::PipeGt {
-            self.skip_newlines();
-            self.advance(); // consume `|>`
-            self.skip_newlines();
-            let right = self.parse_ternary()?;
-            let span = left.span.merge(right.span);
-            left = Expr::new(
-                ExprKind::Binary {
-                    op: BinaryOp::Pipe,
-                    left: Box::new(left),
-                    right: Box::new(right),
-                },
-                span,
-            );
-        }
-        Ok(left)
-    }
-
-    fn parse_ternary(&mut self) -> Result<Expr, Diagnostic> {
-        let cond = self.parse_nullish()?;
-        if self.eat(&TokenKind::Question) {
-            self.skip_newlines();
-            let then_expr = self.parse_ternary()?;
-            self.skip_newlines();
-            self.expect(
-                &TokenKind::Colon,
-                "E123",
-                Some("ternary expressions need `cond ? when_true : when_false`"),
-            )?;
-            self.skip_newlines();
-            let else_expr = self.parse_ternary()?;
-            let span = cond.span.merge(else_expr.span);
-            return Ok(Expr::new(
-                ExprKind::Ternary {
-                    cond: Box::new(cond),
-                    then_expr: Box::new(then_expr),
-                    else_expr: Box::new(else_expr),
-                },
-                span,
-            ));
-        }
-        Ok(cond)
-    }
-
-    fn parse_nullish(&mut self) -> Result<Expr, Diagnostic> {
-        let mut left = self.parse_or()?;
-        while self.eat(&TokenKind::QuestionQuestion) {
-            self.skip_newlines();
-            let right = self.parse_or()?;
-            let span = left.span.merge(right.span);
-            left = Expr::new(
-                ExprKind::Binary {
-                    op: BinaryOp::Nullish,
-                    left: Box::new(left),
-                    right: Box::new(right),
-                },
-                span,
-            );
-        }
-        Ok(left)
-    }
-
-    fn parse_or(&mut self) -> Result<Expr, Diagnostic> {
-        let mut left = self.parse_and()?;
-        while matches!(self.peek_kind(), TokenKind::PipePipe | TokenKind::Or) {
-            self.advance();
-            self.skip_newlines();
-            let right = self.parse_and()?;
-            let span = left.span.merge(right.span);
-            left = Expr::new(
-                ExprKind::Binary {
-                    op: BinaryOp::Or,
-                    left: Box::new(left),
-                    right: Box::new(right),
-                },
-                span,
-            );
-        }
-        Ok(left)
-    }
-
-    fn parse_and(&mut self) -> Result<Expr, Diagnostic> {
-        let mut left = self.parse_equality()?;
-        while matches!(self.peek_kind(), TokenKind::AmpAmp | TokenKind::And) {
-            self.advance();
-            self.skip_newlines();
-            let right = self.parse_equality()?;
-            let span = left.span.merge(right.span);
-            left = Expr::new(
-                ExprKind::Binary {
-                    op: BinaryOp::And,
-                    left: Box::new(left),
-                    right: Box::new(right),
-                },
-                span,
-            );
-        }
-        Ok(left)
-    }
-
-    fn parse_equality(&mut self) -> Result<Expr, Diagnostic> {
-        let mut left = self.parse_comparison()?;
-        loop {
-            let op = match self.peek_kind() {
-                TokenKind::EqEq | TokenKind::Is => BinaryOp::Eq,
-                TokenKind::BangEq | TokenKind::Isnt => BinaryOp::Neq,
-                _ => break,
-            };
-            self.advance();
-            self.skip_newlines();
-            let right = self.parse_comparison()?;
-            let span = left.span.merge(right.span);
-            left = Expr::new(
-                ExprKind::Binary {
-                    op,
-                    left: Box::new(left),
-                    right: Box::new(right),
-                },
-                span,
-            );
-        }
-        Ok(left)
-    }
-
-    fn parse_comparison(&mut self) -> Result<Expr, Diagnostic> {
-        let mut left = self.parse_range()?;
-        loop {
-            let op = match self.peek_kind() {
-                TokenKind::Lt => BinaryOp::Lt,
-                TokenKind::LtEq => BinaryOp::Lte,
-                TokenKind::Gt => BinaryOp::Gt,
-                TokenKind::GtEq => BinaryOp::Gte,
-                TokenKind::In => BinaryOp::In,
-                _ => break,
-            };
-            self.advance();
-            self.skip_newlines();
-            let right = self.parse_range()?;
-            let span = left.span.merge(right.span);
-            left = Expr::new(
-                ExprKind::Binary {
-                    op,
-                    left: Box::new(left),
-                    right: Box::new(right),
-                },
-                span,
-            );
-        }
-        Ok(left)
-    }
-
-    fn parse_range(&mut self) -> Result<Expr, Diagnostic> {
-        let start = self.parse_term()?;
-        let inclusive = match self.peek_kind() {
-            TokenKind::DotDot => false,
-            TokenKind::DotDotEq => true,
-            _ => return Ok(start),
+    fn peek_binary_op(&self, min_prec: u8) -> Option<(BinaryOp, u8)> {
+        let (op, prec) = match self.peek_kind() {
+            TokenKind::QuestionQuestion => (BinaryOp::Nullish, 4),
+            TokenKind::PipePipe | TokenKind::Or => (BinaryOp::Or, 5),
+            TokenKind::AmpAmp | TokenKind::And => (BinaryOp::And, 6),
+            TokenKind::EqEq | TokenKind::Is => (BinaryOp::Eq, 7),
+            TokenKind::BangEq | TokenKind::Isnt => (BinaryOp::Neq, 7),
+            TokenKind::Lt => (BinaryOp::Lt, 8),
+            TokenKind::LtEq => (BinaryOp::Lte, 8),
+            TokenKind::Gt => (BinaryOp::Gt, 8),
+            TokenKind::GtEq => (BinaryOp::Gte, 8),
+            TokenKind::In => (BinaryOp::In, 8),
+            TokenKind::Plus => (BinaryOp::Add, 10),
+            TokenKind::Minus => (BinaryOp::Sub, 10),
+            TokenKind::Star => (BinaryOp::Mul, 11),
+            TokenKind::Slash => (BinaryOp::Div, 11),
+            TokenKind::Percent => (BinaryOp::Mod, 11),
+            _ => return None,
         };
-        self.advance();
-        self.skip_newlines();
-        let end = self.parse_term()?;
-        if matches!(self.peek_kind(), TokenKind::DotDot | TokenKind::DotDotEq) {
-            return Err(self
-                .err_here("E121", "range expressions cannot be chained")
-                .with_hint("wrap sub-expressions in parentheses if needed"));
+        if prec >= min_prec {
+            Some((op, prec))
+        } else {
+            None
         }
-        let span = start.span.merge(end.span);
-        Ok(Expr::new(
-            ExprKind::Range {
-                start: Box::new(start),
-                end: Box::new(end),
-                inclusive,
-            },
-            span,
-        ))
     }
 
-    fn parse_term(&mut self) -> Result<Expr, Diagnostic> {
-        let mut left = self.parse_factor()?;
-        loop {
-            let op = match self.peek_kind() {
-                TokenKind::Plus => BinaryOp::Add,
-                TokenKind::Minus => BinaryOp::Sub,
-                _ => break,
-            };
-            self.advance();
-            self.skip_newlines();
-            let right = self.parse_factor()?;
-            let span = left.span.merge(right.span);
-            left = Expr::new(
-                ExprKind::Binary {
-                    op,
-                    left: Box::new(left),
-                    right: Box::new(right),
-                },
-                span,
-            );
-        }
-        Ok(left)
-    }
-
-    fn parse_factor(&mut self) -> Result<Expr, Diagnostic> {
+    /// Iterative precedence-climbing expression parser (SPEC.md §4).
+    /// Replaces 10 recursive precedence functions to keep per-nesting stack frames small.
+    fn parse_expr_prec(&mut self, min_prec: u8) -> Result<Expr, Diagnostic> {
         let mut left = self.parse_unary()?;
         loop {
-            let op = match self.peek_kind() {
-                TokenKind::Star => BinaryOp::Mul,
-                TokenKind::Slash => BinaryOp::Div,
-                TokenKind::Percent => BinaryOp::Mod,
-                _ => break,
-            };
-            self.advance();
-            self.skip_newlines();
-            let right = self.parse_unary()?;
-            let span = left.span.merge(right.span);
-            left = Expr::new(
-                ExprKind::Binary {
-                    op,
-                    left: Box::new(left),
-                    right: Box::new(right),
-                },
-                span,
-            );
+            if let Some((op, prec)) = self.peek_binary_op(min_prec) {
+                self.advance();
+                self.skip_newlines();
+                let right = self.parse_expr_prec(prec + 1)?;
+                let span = left.span.merge(right.span);
+                left = Expr::new(
+                    ExprKind::Binary {
+                        op,
+                        left: Box::new(left),
+                        right: Box::new(right),
+                    },
+                    span,
+                );
+                continue;
+            }
+
+            // Range (prec 9, non-chaining): `..` / `..=`
+            if min_prec <= 9 && matches!(self.peek_kind(), TokenKind::DotDot | TokenKind::DotDotEq)
+            {
+                let inclusive = self.peek_kind() == &TokenKind::DotDotEq;
+                self.advance();
+                self.skip_newlines();
+                let end = self.parse_expr_prec(10)?;
+                if matches!(self.peek_kind(), TokenKind::DotDot | TokenKind::DotDotEq) {
+                    return Err(self
+                        .err_here("E121", "range expressions cannot be chained")
+                        .with_hint("wrap sub-expressions in parentheses if needed"));
+                }
+                let span = left.span.merge(end.span);
+                left = Expr::new(
+                    ExprKind::Range {
+                        start: Box::new(left),
+                        end: Box::new(end),
+                        inclusive,
+                    },
+                    span,
+                );
+                continue;
+            }
+
+            // Ternary (prec 3, right-assoc): `cond ? then_expr : else_expr`
+            if min_prec <= 3 && self.eat(&TokenKind::Question) {
+                self.skip_newlines();
+                let then_expr = self.with_depth("ternary", |p| p.parse_expr_prec(3))?;
+                self.skip_newlines();
+                self.expect(
+                    &TokenKind::Colon,
+                    "E123",
+                    Some("ternary expressions need `cond ? when_true : when_false`"),
+                )?;
+                self.skip_newlines();
+                let else_expr = self.with_depth("ternary", |p| p.parse_expr_prec(3))?;
+                let span = left.span.merge(else_expr.span);
+                left = Expr::new(
+                    ExprKind::Ternary {
+                        cond: Box::new(left),
+                        then_expr: Box::new(then_expr),
+                        else_expr: Box::new(else_expr),
+                    },
+                    span,
+                );
+                continue;
+            }
+
+            // Pipe (prec 2, left-assoc, multiline-friendly): `|>`
+            if min_prec <= 2 && self.peek_non_nl().kind == TokenKind::PipeGt {
+                self.skip_newlines();
+                self.advance(); // consume `|>`
+                self.skip_newlines();
+                let right = self.parse_expr_prec(3)?;
+                let span = left.span.merge(right.span);
+                left = Expr::new(
+                    ExprKind::Binary {
+                        op: BinaryOp::Pipe,
+                        left: Box::new(left),
+                        right: Box::new(right),
+                    },
+                    span,
+                );
+                continue;
+            }
+
+            break;
         }
         Ok(left)
     }
@@ -1339,7 +1230,7 @@ impl<'a> Parser<'a> {
         };
         if let Some(op) = op {
             let start = self.advance().span;
-            let expr = self.parse_unary()?;
+            let expr = self.with_depth("expression", |p| p.parse_unary())?;
             let span = start.merge(expr.span);
             return Ok(Expr::new(
                 ExprKind::Unary {
@@ -2010,7 +1901,7 @@ impl<'a> Parser<'a> {
                 self.skip_newlines();
                 let mut items = Vec::new();
                 while self.peek_kind() != &TokenKind::RBracket && !self.is_at_end() {
-                    let elem = self.parse_pattern_atom()?;
+                    let elem = self.with_depth("pattern", |p| p.parse_pattern_atom())?;
                     items.push(ListItem::Expr(elem));
                     self.skip_newlines();
                     if self.eat(&TokenKind::Comma) {
@@ -2034,6 +1925,68 @@ impl<'a> Parser<'a> {
                     format!("invalid pattern {} in `era` arm", other.human_name()),
                 )
                 .with_hint("patterns can be literals, lists (`[a, b]`), ranges (`1..=5`), identifiers, or `_`")),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lexer::tokenize;
+
+    fn parse_src(src: &str) -> Result<Program, Diagnostic> {
+        let sf = SourceFile::new("test.cook", src);
+        let toks = tokenize(&sf)?;
+        parse(&sf, toks)
+    }
+
+    #[test]
+    fn deep_nesting_returns_e128_instead_of_stack_overflow() {
+        // Unoptimized debug frames for 128 recursive levels exceed Rust's default 2 MB
+        // test-thread stack (release passes under a 1 MB stack). Match the 8 MB OS main thread.
+        let handle = std::thread::Builder::new()
+            .stack_size(8 * 1024 * 1024)
+            .spawn(|| {
+                let cases = [
+                    format!("yap({}1{})", "(".repeat(2000), ")".repeat(2000)),
+                    format!("lowkey x = {}1{}", "[".repeat(1000), "]".repeat(1000)),
+                    format!("lowkey x = {}1{}", "{ a: ".repeat(500), " }".repeat(500)),
+                    format!("lowkey x = {}nocap", "!".repeat(500)),
+                    format!("lowkey x = {}1", "-".repeat(500)),
+                    format!("lowkey x = {}1", "holup ".repeat(500)),
+                    format!("{}1", "a = ".repeat(500)),
+                    format!("{}1{}", "a ? ".repeat(500), " : 2".repeat(500)),
+                    format!("lowkey x: {}Int{} = []", "List<".repeat(500), ">".repeat(500)),
+                    format!("clock x {{ era {}1{} => 1 }}", "[".repeat(500), "]".repeat(500)),
+                    format!("{}yap(1){}", "{ ".repeat(500), " }".repeat(500)),
+                    format!("{}1{}", "cook() { ".repeat(500), " }".repeat(500)),
+                ];
+                for (i, src) in cases.iter().enumerate() {
+                    let err =
+                        parse_src(src).expect_err(&format!("case {i} should fail with E128"));
+                    assert_eq!(err.code, "E128", "case {i} returned unexpected error: {err:?}");
+                }
+            })
+            .expect("spawn test thread");
+        handle.join().expect("deep nesting test thread panicked");
+    }
+
+    #[test]
+    fn depth_resets_across_sequential_siblings() {
+        let mut src = String::new();
+        for i in 0..200 {
+            src.push_str(&format!("fr (nocap) {{ lowkey x{i} = (!nocap) }}\n"));
+        }
+        assert!(parse_src(&src).is_ok());
+    }
+
+    #[test]
+    fn i64_min_parses_cleanly() {
+        let prog = parse_src("lowkey x = -9223372036854775808").expect("should parse i64::MIN");
+        assert_eq!(prog.stmts.len(), 1);
+        match &prog.stmts[0].kind {
+            StmtKind::VarDecl { init, .. } => assert!(matches!(init.kind, ExprKind::Int(i64::MIN))),
+            other => panic!("expected VarDecl, got {other:?}"),
         }
     }
 }

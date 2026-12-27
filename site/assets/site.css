@@ -126,6 +126,7 @@ body {
   line-height: 1.65;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
 }
 
 a {
@@ -136,6 +137,11 @@ a:hover { text-decoration: underline; }
 
 code, pre, kbd, textarea.pg-editor {
   font-family: var(--font-mono);
+}
+
+code, pre, textarea.pg-editor {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
 }
 
 kbd {
@@ -514,6 +520,7 @@ kbd {
 
 /* Code Blocks with Header + Copy Button */
 .code-block {
+  max-width: 100%;
   margin: 1rem 0 1.35rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -644,6 +651,8 @@ tr:last-child td { border-bottom: none; }
 
 /* Accessible Tabs */
 .tabs {
+  max-width: 100%;
+  min-width: 0;
   margin: 1.1rem 0 1.5rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -820,10 +829,11 @@ tr:last-child td { border-bottom: none; }
 }
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   gap: 3rem;
   align-items: center;
 }
+.hero-grid > * { min-width: 0; }
 .hero h1 {
   font-family: var(--font-display);
   font-size: clamp(2.5rem, 4.6vw, 3.65rem);
@@ -848,19 +858,25 @@ tr:last-child td { border-bottom: none; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  max-width: 500px;
-  padding: 0.58rem 0.65rem 0.58rem 0.95rem;
+  gap: 0.6rem;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0.55rem 0.6rem 0.55rem 0.85rem;
   background: var(--bg-code);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
 }
 .install-line code {
-  font-size: 0.83rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
   color: var(--text);
+  min-width: 0;
+  flex: 1;
+  padding-bottom: 2px;
   overflow-x: auto;
   white-space: nowrap;
 }
+.install-line .btn { flex-shrink: 0; }
 .prompt-sigil { color: var(--ok); user-select: none; margin-right: 0.45rem; }
 
 .home-section {
@@ -1226,7 +1242,64 @@ body.drawer-open .sidebar-backdrop { display: block; }
 }
 
 @media (max-width: 640px) {
-  .nav-links .hide-sm { display: none; }
+  .navbar-inner {
+    padding: 0 0.5rem;
+    gap: 0.25rem;
+  }
+  .brand {
+    gap: 0.3rem;
+    font-size: 1rem;
+  }
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    font-size: 0.78rem;
+  }
+  .brand-ver { display: none; }
+  .menu-btn,
+  .search-trigger,
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+  }
+  .nav-links {
+    gap: 0.1rem;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .nav-links a {
+    padding: 0.28rem 0.36rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  .nav-links .hide-sm,
+  .nav-links .hide-xs { display: none; }
+  .nav-actions {
+    gap: 0.05rem;
+    padding-left: 0.25rem;
+    flex-shrink: 0;
+  }
+  .hero { padding: 2.75rem 0 2.5rem; }
+  .hero-actions .btn {
+    padding: 0.56rem 0.95rem;
+    font-size: 0.88rem;
+  }
+  .install-line code {
+    white-space: pre-wrap;
+    word-break: break-all;
+    font-size: 0.76rem;
+    overflow-x: visible;
+    padding-bottom: 0;
+  }
+  .tablist {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  .tablist [role="tab"] {
+    padding: 0.55rem 0.78rem;
+    font-size: 0.83rem;
+  }
   .doc-pager { grid-template-columns: 1fr; }
   .pager-link.next { grid-column: 1; text-align: left; }
 }
